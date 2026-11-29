@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farmia — La Vall de la Dama</title>
-<meta name="description" content="Un poble alpí en 3D penjat sobre un mar de núvols on cultives l'hort, cuides els veïns, caces al cingle, mines i negocies amb la Dama del Cim.">
+<meta name="description" content="Videojoc alpí en 3D sobre un mar de núvols: explora amb el Batlle, combat atacs de llops i bandits, negocia caravanes exteriors, construeix i sobreviu.">
 <meta property="og:title" content="Farmia — La Vall de la Dama">
-<meta property="og:description" content="Un poble alpí en 3D penjat sobre un mar de núvols on cultives l'hort, cuides els veïns, caces al cingle, mines i negocies amb la Dama del Cim.">
+<meta property="og:description" content="Videojoc alpí en 3D sobre un mar de núvols: explora, defensa el poble, comercia amb altres viles i domina la muntanya.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;
   --bg:#0d1016;
-  --pn:rgba(24,19,14,0.92);
-  --pn2:rgba(34,27,20,0.96);
+  --pn:rgba(22,18,14,0.92);
+  --pn2:rgba(30,24,18,0.97);
   --tx:#f5ebd9;
   --mu:#bfb094;
   --ac:#e8b04a;
@@ -23,12 +23,12 @@
   --ok:#6cc476;
   --wn:#e5a93c;
   --dn:#d95548;
-  --bd:rgba(232,176,74,0.22);
-  --bd2:rgba(255,244,224,0.11);
+  --bd:rgba(232,176,74,0.24);
+  --bd2:rgba(255,244,224,0.12);
   --st:env(safe-area-inset-top,0px);
   --sb:env(safe-area-inset-bottom,0px);
-  --disp:"Fraunces",Georgia,serif;
-  --ui:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  --disp:"Google Sans",system-ui,-apple-system,sans-serif;
+  --ui:"Google Sans",system-ui,-apple-system,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 *{box-sizing:border-box}
@@ -42,32 +42,40 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px/1.
 body[data-state="title"] #top-hud,
 body[data-state="title"] #dock,
 body[data-state="title"] #log,
-body[data-state="title"] #tip{display:none!important}
+body[data-state="title"] #tip,
+body[data-state="title"] #ctx-prompt,
+body[data-state="title"] #raid-bar{display:none!important}
 body.hud-hidden #top-hud{transform:translateY(-130%);opacity:0;pointer-events:none}
 body.hud-hidden #dock-inner{transform:translateY(120%);opacity:0;pointer-events:none}
 
-.panel{background:var(--pn);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55)}
+.panel{background:var(--pn);border:1px solid var(--bd);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,0.55)}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
 /* Top HUD Strip */
-#top-hud{position:fixed;top:calc(10px + var(--st));left:12px;right:12px;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 14px;transition:transform .24s cubic-bezier(0.16,1,0.3,1),opacity .2s;pointer-events:auto}
-#hud-left{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;min-width:0}
-#hud-left b{color:var(--ac);font-weight:600}
-#hud-right{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;justify-content:flex-end}
-.res-group{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+#top-hud{position:fixed;top:calc(8px + var(--st));left:10px;right:10px;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;transition:transform .24s cubic-bezier(0.16,1,0.3,1),opacity .2s;pointer-events:auto}
+#hud-left{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;font-size:12.5px;min-width:0}
+#hud-left b{color:var(--ac);font-weight:700}
+#hud-right{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;justify-content:flex-end}
+.res-group{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px}
 .res-item{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .hud-actions{display:inline-flex;align-items:center;gap:4px;margin-left:4px}
 
+/* Active Raid Bar & Context Interaction Prompt */
+#raid-bar{display:none;position:fixed;top:calc(58px + var(--st));left:50%;transform:translateX(-50%);z-index:13;padding:6px 12px;background:rgba(76,18,16,0.95);border:1px solid rgba(255,112,96,0.65);border-radius:8px;align-items:center;gap:10px;font-size:12.5px;color:#ffe6e2;box-shadow:0 8px 24px rgba(0,0,0,0.65);max-width:calc(100vw - 20px)}
+#raid-bar.on{display:flex;flex-wrap:wrap;justify-content:center}
+#ctx-prompt{display:none;position:fixed;bottom:calc(86px + var(--sb));left:50%;transform:translateX(-50%);z-index:11;padding:6px 12px;background:rgba(20,16,12,0.92);border:1px solid var(--bd);border-radius:8px;font-size:12.5px;color:var(--tx);white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,0.55)}
+#ctx-prompt b{color:var(--ac)}
+
 /* Buttons */
 button{font:500 13px/1.2 var(--ui);color:var(--tx);background:rgba(255,244,224,0.08);border:1px solid var(--bd2);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;flex-shrink:0;transition:background .15s,border-color .15s,transform .1s}
-button:hover{background:rgba(232,176,74,0.2);border-color:rgba(232,176,74,0.45)}
+button:hover{background:rgba(232,176,74,0.22);border-color:rgba(232,176,74,0.48)}
 button:active{transform:scale(0.97)}
 button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 button.on{background:var(--ac);color:#201407;border-color:var(--ac);font-weight:700}
 button.pri{background:var(--ac);color:#201407;border-color:var(--ac);font-weight:700;padding:8px 16px}
 button.pri:hover{background:#f2be5c}
-button.dng{background:rgba(217,85,72,0.18);border-color:rgba(217,85,72,0.45);color:#ffd5cf}
-button.dng:hover{background:rgba(217,85,72,0.32)}
+button.dng{background:rgba(217,85,72,0.2);border-color:rgba(217,85,72,0.5);color:#ffd5cf}
+button.dng:hover{background:rgba(217,85,72,0.34)}
 button:disabled{opacity:0.42;cursor:not-allowed;transform:none}
 .icon-btn{width:34px;height:34px;padding:0}
 
@@ -80,13 +88,13 @@ button:disabled{opacity:0.42;cursor:not-allowed;transform:none}
 .sep{width:1px;height:20px;background:var(--bd2);margin:0 2px;flex-shrink:0}
 
 /* Journal Toast & Tooltip */
-#log{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + var(--sb));z-index:11;max-width:min(580px,calc(100vw - 24px));padding:8px 14px;font-size:13px;text-align:center;transition:opacity .45s;opacity:0;pointer-events:none}
+#log{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(132px + var(--sb));z-index:11;max-width:min(600px,calc(100vw - 24px));padding:8px 14px;font-size:13px;text-align:center;transition:opacity .45s;opacity:0;pointer-events:none}
 #tip{position:fixed;pointer-events:none;display:none;z-index:20;background:var(--pn2);border:1px solid var(--bd);border-radius:8px;padding:6px 11px;font-size:12.5px;letter-spacing:0.01em;color:var(--tx);transform:translate(12px,12px);white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,0.6)}
 
 /* Center Modal */
-#md{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:25;width:min(560px,calc(100vw - 24px));max-height:min(78vh,680px);overflow-y:auto;padding:18px 20px;background:var(--pn2)}
+#md{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:25;width:min(600px,calc(100vw - 24px));max-height:min(80vh,700px);overflow-y:auto;padding:18px 20px;background:var(--pn2)}
 #md h3{margin:0 0 8px;font:700 20px/1.2 var(--disp);color:var(--ac);padding-right:36px}
-#md h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--mu);font-weight:600}
+#md h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--mu);font-weight:700}
 .x{position:absolute;top:12px;right:12px;width:34px;height:34px;padding:0}
 .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,244,224,0.07);flex-wrap:wrap}
 .r:last-child{border-bottom:none}
@@ -96,7 +104,9 @@ button:disabled{opacity:0.42;cursor:not-allowed;transform:none}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .stat-box{padding:8px 10px;background:rgba(255,255,255,0.04);border:1px solid var(--bd2);border-radius:8px}
 .stat-box small{display:block;color:var(--mu);font-size:11.5px}
-.stat-box strong{font:600 17px/1.2 var(--mono);font-variant-numeric:tabular-nums;color:var(--tx)}
+.stat-box strong{font:700 17px/1.2 var(--mono);font-variant-numeric:tabular-nums;color:var(--tx)}
+.town-card{padding:10px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--bd2);border-radius:10px;margin-bottom:8px}
+.town-card.sel{border-color:var(--ac);background:rgba(232,176,74,0.09)}
 
 /* Cliffside Hunting Minigame Bar */
 .hunt-track{position:relative;height:28px;background:#1c1714;border:1px solid rgba(232,176,74,0.38);border-radius:8px;overflow:hidden;margin:14px 0}
@@ -105,26 +115,29 @@ button:disabled{opacity:0.42;cursor:not-allowed;transform:none}
 
 /* Title / Pause / GameOver Overlays */
 .full-ov{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 42%,rgba(13,16,22,0.22),rgba(10,12,18,0.72))}
-.ov-card{width:min(490px,100%);background:rgba(22,17,13,0.93);border:1px solid var(--bd);border-radius:16px;padding:26px 26px 22px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.7)}
+.ov-card{width:min(520px,100%);background:rgba(22,17,13,0.94);border:1px solid var(--bd);border-radius:14px;padding:26px 26px 22px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.72)}
 .ov-card h1{margin:6px 0 6px;font:700 clamp(2rem,4vw,2.75rem)/1.05 var(--disp);color:var(--ac);letter-spacing:0.04em}
 .ov-card p{margin:8px 0;color:var(--mu);line-height:1.5;font-size:14.5px;text-wrap:balance}
 .ov-cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
-.ov-cta button{padding:10px 22px;min-height:42px;font-size:15px}
-.hint-line{margin-top:14px;color:var(--mu);font-size:12px;letter-spacing:0.02em;opacity:0.9}
+.ov-cta button{padding:10px 20px;min-height:42px;font-size:14.5px}
+.hint-line{margin-top:14px;color:var(--mu);font-size:12px;letter-spacing:0.015em;opacity:0.92;line-height:1.5}
 #pause-ov,#end-ov{display:none}
 button.seed-locked{opacity:0.46}
 
 @media(max-width:760px){
-  #top-hud{top:calc(6px + var(--st));left:8px;right:8px;padding:5px 9px;gap:4px 8px;font-size:11px;flex-wrap:wrap}
-  #hud-left{gap:2px 6px;font-size:11px;width:100%}
-  #hud-right{width:100%;justify-content:space-between;gap:4px 6px;font-size:11px}
-  .res-group{gap:3px 7px}
+  #top-hud{top:calc(6px + var(--st));left:8px;right:8px;padding:5px 8px;gap:3px 6px;font-size:10.5px;flex-wrap:wrap}
+  #hud-left{gap:2px 5px;font-size:10.5px;width:100%}
+  #hud-right{width:100%;justify-content:space-between;gap:3px 6px;font-size:10.5px;flex-wrap:nowrap}
+  .res-group{gap:3px 6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .res-group::-webkit-scrollbar{display:none}
+  #raid-bar{top:calc(82px + var(--st));font-size:11px;padding:4px 9px;gap:5px 8px}
   #dock{bottom:calc(8px + var(--sb));width:calc(100vw - 14px)}
   #dock-inner{justify-content:flex-start;width:100%;padding:5px 7px;gap:4px}
   #dock-inner button{min-height:36px;padding:5px 8px;font-size:12px}
-  #log{bottom:calc(88px + var(--sb));font-size:12px}
+  #log{bottom:calc(126px + var(--sb));font-size:12px}
+  #ctx-prompt{bottom:calc(86px + var(--sb));font-size:11.5px}
   button{min-height:36px;padding:6px 9px}
-  .icon-btn{width:32px;height:32px}
+  .icon-btn{width:30px;height:30px}
 }
 @media(prefers-reduced-motion:reduce){
   *{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
@@ -145,6 +158,9 @@ button.seed-locked{opacity:0.46}
     </div>
   </div>
 </header>
+
+<div id="raid-bar" role="alert"></div>
+<div id="ctx-prompt"></div>
 
 <nav id="dock" aria-label="Barra d'accions">
   <button type="button" id="dock-toggle" data-a="hudtoggle" aria-label="Amagar o mostrar controls [H]">▾ Amagar controls [H]</button>
@@ -167,12 +183,13 @@ button.seed-locked{opacity:0.46}
       <path d="M18 54 Q56 46 94 54" stroke="#6cc476" stroke-width="2.2" stroke-linecap="round"/>
     </svg>
     <h1>FARMIA</h1>
-    <p>Un poble penjat al cim de la muntanya, sobre un mar de núvols, sota l'esguard de la Dama. Cultiva l'hortet, caça al cingle, excava la mina i decideix quin preu pagues per sobreviure.</p>
+    <p>Un poble alpí en 3D sobre un mar de núvols. Mou-te amb el Batlle, defensa les cases dels atacs, comercia amb caravanes exteriors, cultiva l'hortet i desvetlla el misteri de la Dama.</p>
     <div class="ov-cta">
       <button type="button" class="pri" data-a="start" data-start="true">Nova partida</button>
       <button type="button" id="ct" data-a="cont" style="display:none">Continuar</button>
+      <button type="button" data-a="dlhtml">📥 Descarregar HTML</button>
     </div>
-    <div class="hint-line">Arrossega per girar · Roda per zoom · Llavors [1–6] · Càmera [C] · Pausa [P] · So [M]</div>
+    <div class="hint-line">Moure's [WASD / Fletxes] · Córrer [Shift] · Saltar [Espai] · Interactuar [E] · Atacar [F]<br>Curar [Q] · Llavors [1–6] · Càmera [C] · Pausa [P] · So [M]</div>
   </div>
 </div>
 
@@ -184,6 +201,7 @@ button.seed-locked{opacity:0.46}
     <div class="ov-cta">
       <button type="button" class="pri" data-a="resume">Reprendre</button>
       <button type="button" data-a="save">Desar partida</button>
+      <button type="button" data-a="dlhtml">📥 Descarregar HTML</button>
       <button type="button" data-a="new">Reiniciar</button>
       <button type="button" data-a="totitle">Menú principal</button>
     </div>
@@ -198,7 +216,7 @@ button.seed-locked{opacity:0.46}
     <div class="grid2" id="end-stats"></div>
     <div class="ov-cta">
       <button type="button" class="pri" id="end-continue" data-a="endless" style="display:none">Seguir en mode infinit</button>
-      <button type="button" class="pri" data-a="start" data-start="true">Nova partida</button>
+      <button type="button" class="pri" data-a="start">Nova partida</button>
       <button type="button" data-a="totitle">Menú principal</button>
     </div>
   </div>
@@ -262,26 +280,36 @@ ctl.maxPolarAngle = 1.5;
 ctl.autoRotate = !isSoftwareGl;
 ctl.autoRotateSpeed = 0.45;
 
-// Camera smooth presets
+// Camera smooth presets (index 0 = Seguir Heroi)
 const CAM_PRESETS = [
-  { name: "Vall", pos: [23, 9.2, 18], tgt: [-1, 4.0, -4.0] },
-  { name: "Hortet", pos: [-5.5, 11, 15.5], tgt: [-4.5, 0.5, 5.5] },
-  { name: "Plaça", pos: [4, 10.2, 11], tgt: [0, 2.2, -4.5] },
-  { name: "Cingle", pos: [-1.8, 5.8, 6.8], tgt: [5.5, -2.5, 27.0] },
-  { name: "Mina i Altar", pos: [-16, 11.5, 3], tgt: [-3, 2.5, -7.5] }
+  { name: "Heroi", follow: true, off: [0, 10.2, 12.2] },
+  { name: "Vall", pos: [23, 9.8, 18.5], tgt: [-1, 3.8, -3.5] },
+  { name: "Hortet", pos: [-5.5, 11.2, 15.8], tgt: [-4.5, 0.8, 5.5] },
+  { name: "Plaça", pos: [4, 10.6, 11.2], tgt: [0, 2.2, -4.5] },
+  { name: "Cingle", pos: [-1.8, 6.0, 7.0], tgt: [5.5, -2.5, 27.0] },
+  { name: "Mina i Altar", pos: [-16, 12.0, 3.2], tgt: [-3, 2.5, -7.5] }
 ];
-let camPresetIdx = 0;
+let camPresetIdx = 1;
 let camLerpActive = false;
+let heroCamSnap = false;
+let camShake = 0;
+let hitstopT = 0;
 const camGoalPos = new THREE.Vector3();
 const camGoalTgt = new THREE.Vector3();
-ctl.addEventListener("start", () => { camLerpActive = false; });
+ctl.addEventListener("start", () => { camLerpActive = false; heroCamSnap = false; });
 
 function goCamPreset(idx) {
   camPresetIdx = (idx + CAM_PRESETS.length) % CAM_PRESETS.length;
   const p = CAM_PRESETS[camPresetIdx];
-  camGoalPos.set(p.pos[0], p.pos[1], p.pos[2]);
-  camGoalTgt.set(p.tgt[0], p.tgt[1], p.tgt[2]);
-  camLerpActive = true;
+  if (p.follow) {
+    camLerpActive = false;
+    heroCamSnap = true;
+  } else {
+    heroCamSnap = false;
+    camGoalPos.set(p.pos[0], p.pos[1], p.pos[2]);
+    camGoalTgt.set(p.tgt[0], p.tgt[1], p.tgt[2]);
+    camLerpActive = true;
+  }
   if (typeof sfx !== "undefined") sfx.ui();
 }
 
@@ -485,6 +513,10 @@ const sfx = (() => {
     goat() { tone(310, 260, 0.16, "sawtooth", 0.045); },
     dog() { tone(260, 380, 0.08, "triangle", 0.07); tone(280, 410, 0.09, "triangle", 0.06, 0.1); },
     wolf() { tone(190, 110, 0.4, "sawtooth", 0.06); },
+    slash() { tone(360, 140, 0.09, "triangle", 0.08); tone(780, 320, 0.06, "sine", 0.04, 0.01); },
+    hit() { tone(150, 58, 0.11, "sawtooth", 0.1); tone(260, 110, 0.07, "square", 0.05); },
+    jump() { tone(240, 440, 0.09, "sine", 0.06); },
+    horn() { tone(165, 220, 0.28, "sawtooth", 0.08); tone(220, 196, 0.35, "sawtooth", 0.07, 0.18); },
     ach() { tone(523, 523, 0.11, "triangle", 0.08); tone(659, 659, 0.11, "triangle", 0.08, 0.09); tone(784, 1046, 0.25, "triangle", 0.09, 0.18); }
   };
 })();
@@ -508,24 +540,45 @@ function addShadowDisc(par, rad = 0.55, y = 0.02) {
   return d;
 }
 // =========================================================================
-// 2. TERRAIN & 3D WORLD LANDMARKS
+// 2. NON-FLAT SCULPTED TERRAIN, COLLISIONS & 3D WORLD LANDMARKS
 // =========================================================================
 const SEAS = ["🌱 Primavera", "☀️ Estiu", "🍂 Tardor", "❄️ Hivern"];
 const HN = ["Cal Pastor", "Cal Fuster", "Cal Ferrer"];
+
 function H(x, z) {
   const r = Math.hypot(x, z);
+  // Surrounding towering alpine peaks
   let h = 34 * Math.exp(-(x * x * 0.42 + (z + 52) ** 2) / 820)
         + 22 * Math.exp(-((x - 46) ** 2 + (z + 8) ** 2) / 500)
         + 21 * Math.exp(-((x + 50) ** 2 + (z + 4) ** 2) / 480)
         + sm(22, 74, Math.abs(x)) * 8
         + sm(-10, -48, z) * 9;
-  h += (Math.sin(x * 0.23 + 1) * Math.cos(z * 0.19) * 1.65 + Math.sin(x * 0.61 + z * 0.47) * 0.6) * sm(13.5, 30, r);
-  h *= sm(13.5, 27, r);
-  // Dramatic high-mountain cliff drop-off beyond z > 15 down into the sea of clouds
-  return h - sm(14.5, 24.5, z) * 92;
+  h += (Math.sin(x * 0.23 + 1) * Math.cos(z * 0.19) * 1.65 + Math.sin(x * 0.61 + z * 0.47) * 0.6) * sm(14.0, 30, r);
+  h *= sm(14.0, 27, r);
+
+  // Non-flat sculpted village relief & mountain terraces (never flat!)
+  const plazaDish = 1 - sm(0.5, 4.4, Math.hypot(x, z + 2.0));
+  const gentleSlope = Math.max(0, (-z - 1.0) * 0.068) * (1 - sm(15, 25, r));
+  const altarKnoll = 1.68 * Math.exp(-((x + 8.5) ** 2 + (z + 8.2) ** 2) / 14.5);
+  const eastRidge = 1.25 * Math.exp(-((x - 13.4) ** 2 + (z + 0.8) ** 2) / 22.0);
+  const pastorRise = 0.55 * Math.exp(-((x + 7.2) ** 2 + (z + 3.2) ** 2) / 14.0);
+  const hortetTerrace = 0.28 * Math.exp(-((x + 6.2) ** 2 + (z - 6.8) ** 2) / 36.0) + (z > 6.0 && x < 0 ? 0.18 * sm(5.5, 9.5, z) : 0);
+  const undulation = (Math.sin(x * 0.34 + 0.4) * Math.cos(z * 0.31) * 0.22 + Math.sin(x * 0.72 - z * 0.54) * 0.08) * (1 - plazaDish * 0.88) * (1 - sm(14, 21, r));
+
+  h += (gentleSlope + altarKnoll + eastRidge + pastorRise + hortetTerrace + undulation) * (1 - sm(12.2, 14.4, z));
+  // Dramatic high-mountain cliff drop-off beyond z > 14.2 down into the sea of clouds
+  return h - sm(14.2, 24.5, z) * 92;
 }
 
-const tg = new THREE.PlaneGeometry(250, 250, 136, 136);
+// Standing height including the cantilevered Mirador wooden deck
+function groundY(x, z) {
+  if (x >= 2.35 && x <= 6.05 && z >= 12.1 && z <= 15.25) {
+    return Math.max(H(x, z), H(4.2, 12.8) + 0.26);
+  }
+  return H(x, z);
+}
+
+const tg = new THREE.PlaneGeometry(250, 250, 156, 156);
 tg.rotateX(-Math.PI / 2);
 {
   const p = tg.attributes.position;
@@ -537,7 +590,83 @@ const terr = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: t
 terr.receiveShadow = true;
 sc.add(terr);
 
-// Instanced Cobblestone Paths, Alpine Boulders, Meadow Wildflowers & Distant Forest
+// 3D Physics Colliders & Wall-Sliding Solver
+const COLLIDERS = [];
+function addCircleCol(x, z, r, activeFn = null) {
+  COLLIDERS.push({ type: "circle", x, z, r, activeFn });
+}
+function addBoxCol(x, z, hx, hz, ry = 0, activeFn = null) {
+  COLLIDERS.push({ type: "box", x, z, hx, hz, ry, c: Math.cos(-ry), s: Math.sin(-ry), activeFn });
+}
+
+function resolveCollision(x, z, rad = 0.42) {
+  let nx = x, nz = z;
+  // Static & dynamic obstacle colliders
+  for (let i = 0; i < COLLIDERS.length; i++) {
+    const c = COLLIDERS[i];
+    if (c.activeFn && !c.activeFn()) continue;
+    if (c.type === "circle") {
+      const dx = nx - c.x, dz = nz - c.z;
+      const dist = Math.hypot(dx, dz), minD = c.r + rad;
+      if (dist < minD) {
+        if (dist > 0.0001) {
+          const push = minD - dist;
+          nx += (dx / dist) * push;
+          nz += (dz / dist) * push;
+        } else {
+          nz += minD;
+        }
+      }
+    } else {
+      const dx = nx - c.x, dz = nz - c.z;
+      const lx = dx * c.c - dz * c.s;
+      const lz = dx * c.s + dz * c.c;
+      const cx = Math.max(-c.hx, Math.min(c.hx, lx));
+      const cz = Math.max(-c.hz, Math.min(c.hz, lz));
+      const ex = lx - cx, ez = lz - cz;
+      const dist = Math.hypot(ex, ez);
+      if (dist < rad) {
+        let plx = 0, plz = 0;
+        if (dist > 0.0001) {
+          const push = rad - dist;
+          plx = (ex / dist) * push;
+          plz = (ez / dist) * push;
+        } else {
+          const ox = c.hx - Math.abs(lx), oz = c.hz - Math.abs(lz);
+          if (ox < oz) plx = (lx >= 0 ? 1 : -1) * (ox + rad);
+          else plz = (lz >= 0 ? 1 : -1) * (oz + rad);
+        }
+        const ic = Math.cos(c.ry), is = Math.sin(c.ry);
+        nx += plx * ic - plz * is;
+        nz += plx * is + plz * ic;
+      }
+    }
+  }
+
+  // Cliff edge & Mirador bridge boundaries
+  const onDeck = nx >= 2.45 && nx <= 5.95 && nz >= 12.0;
+  if (onDeck) {
+    if (nz > 15.05) nz = 15.05;
+    if (nz > 13.45) {
+      if (nx < 2.65) nx = 2.65;
+      if (nx > 5.75) nx = 5.75;
+    }
+  } else if (nz > 13.45) {
+    nz = 13.45;
+  }
+
+  // Playable mountain plateau perimeter (don't climb vertical peaks)
+  const radFromCenter = Math.hypot(nx, nz + 1.5);
+  if (radFromCenter > 21.5) {
+    const k = 21.5 / radFromCenter;
+    nx *= k;
+    nz = -1.5 + (nz + 1.5) * k;
+  }
+  if (nz < -17.5) nz = -17.5;
+  return [nx, nz];
+}
+
+// Instanced Cobblestone Paths, Alpine Boulders, Meadow Wildflowers & Stone Steps
 const flowersInst = (() => {
   const geo = new THREE.DodecahedronGeometry(0.11, 0);
   const mat = M(0xffffff, { roughness: 0.8 });
@@ -546,9 +675,9 @@ const flowersInst = (() => {
   const palette = [0xf7dc6f, 0xf5eef8, 0xc39bd3, 0x6ab04c, 0xf8c471];
   let idx = 0;
   for (let n = 0; n < 1200 && idx < 320; n++) {
-    const x = (rnd() - 0.5) * 38, z = -15 + rnd() * 29;
+    const x = (rnd() - 0.5) * 38, z = -15 + rnd() * 28.5;
     const y = H(x, z);
-    if (y < -0.15 || y > 3.5 || Math.hypot(x, z) > 22) continue;
+    if (y < -0.15 || y > 3.8 || Math.hypot(x, z) > 22) continue;
     if (x > -9.6 && x < -0.2 && z > 2.2 && z < 11.4) continue;
     if (Math.hypot(x, z + 2.0) < 2.2) continue;
     d.position.set(x, y + 0.08, z);
@@ -569,21 +698,22 @@ const flowersInst = (() => {
 })();
 
 {
-  // Cobblestone village paths radiating from central plaza
-  const cobGeo = new THREE.CylinderGeometry(0.45, 0.5, 0.08, 6);
+  // Cobblestone village paths radiating from central plaza & up terraces
+  const cobGeo = new THREE.CylinderGeometry(0.45, 0.5, 0.1, 6);
   const cobMat = M(0x888177, { map: texStone, bumpMap: bumpStone, bumpScale: 0.03, roughness: 0.92 });
-  const cob = new THREE.InstancedMesh(cobGeo, cobMat, 96);
+  const cob = new THREE.InstancedMesh(cobGeo, cobMat, 118);
   const d = new THREE.Object3D(), col = new THREE.Color();
   const pts = [
     [-6.4, -0.4, 0, -2.0], [5.8, -2.5, 0, -2.0], [0.2, -5.2, 0, -2.0],
-    [-2.5, 3.6, 0, -2.0], [4.2, 11.6, 0, -2.0], [-7.5, -6.5, 0, -2.0], [10.5, -1.2, 0, -2.0]
+    [-2.5, 3.6, 0, -2.0], [4.2, 11.6, 0, -2.0], [-7.5, -6.5, 0, -2.0],
+    [10.5, -1.2, 0, -2.0], [-1.5, -12.6, 0, -2.0], [9.4, 2.2, 5.8, -2.5]
   ];
   let idx = 0;
   pts.forEach(([x0, z0, x1, z1]) => {
-    const steps = 11;
-    for (let s = 0; s <= steps && idx < 96; s++) {
-      const t = s / steps, x = x0 + (x1 - x0) * t + (rnd() - 0.5) * 0.25, z = z0 + (z1 - z0) * t + (rnd() - 0.5) * 0.25;
-      d.position.set(x, Math.max(0, H(x, z)) + 0.02, z);
+    const steps = 12;
+    for (let s = 0; s <= steps && idx < 118; s++) {
+      const t = s / steps, x = x0 + (x1 - x0) * t + (rnd() - 0.5) * 0.22, z = z0 + (z1 - z0) * t + (rnd() - 0.5) * 0.22;
+      d.position.set(x, H(x, z) + 0.02, z);
       d.scale.set(0.85 + rnd() * 0.45, 1, 0.75 + rnd() * 0.4);
       d.rotation.y = rnd() * 3.14;
       d.updateMatrix();
@@ -600,20 +730,21 @@ const flowersInst = (() => {
   cob.frustumCulled = false;
   sc.add(cob);
 
-  // Granite Boulders along cliff rim & mountain slopes
+  // Granite Boulders along cliff rim & gentle mountain foothills
   const rGeo = new THREE.DodecahedronGeometry(0.75, 0);
   const rMat = M(0x6e6c69, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04, roughness: 0.94 });
   const rocks = new THREE.InstancedMesh(rGeo, rMat, 48);
   let rIdx = 0;
-  for (let n = 0; n < 300 && rIdx < 48; n++) {
-    const ang = rnd() * 6.28, rad = 13.5 + rnd() * 26;
+  for (let n = 0; n < 420 && rIdx < 48; n++) {
+    const ang = rnd() * 6.28, rad = 13.8 + rnd() * 14.5;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad * 0.82;
     const y = H(x, z);
-    if (y < 0.0 || y > 18 || z > 13.5 || (z > 12.2 && Math.abs(x - 4.2) < 3.5)) continue;
-    const scR = 0.55 + rnd() * 1.25;
-    d.position.set(x, y - 0.14 * scR, z);
+    const slope = Math.max(Math.abs(H(x + 0.8, z) - y), Math.abs(H(x, z + 0.8) - y));
+    if (y < 0.0 || y > 9.5 || slope > 0.52 || z > 13.0 || (z > 11.8 && Math.abs(x - 4.2) < 3.6)) continue;
+    const scR = 0.55 + rnd() * 1.1;
+    d.position.set(x, y - 0.34 * scR, z);
     d.scale.set(scR * 1.2, scR * 0.68, scR);
-    d.rotation.set(rnd() * 0.4, rnd() * 6.28, rnd() * 0.4);
+    d.rotation.set(rnd() * 0.3, rnd() * 6.28, rnd() * 0.3);
     d.updateMatrix();
     rocks.setMatrixAt(rIdx, d.matrix);
     col.setRGB(0.62 + rnd() * 0.2, 0.6 + rnd() * 0.2, 0.58 + rnd() * 0.2);
@@ -631,28 +762,27 @@ const flowersInst = (() => {
 const trees = [];
 function paint(s) {
   const p = tg.attributes.position, n = tg.attributes.normal, c = tg.attributes.color;
-  // High-mountain alpine palette: crisp spring meadow, sunlit summer, warm ochre autumn, winter snow
-  const gr = [[0.25, 0.48, 0.20], [0.34, 0.53, 0.19], [0.56, 0.43, 0.17], [0.89, 0.93, 0.97]][s];
-  const grAlt = [[0.33, 0.56, 0.24], [0.41, 0.59, 0.22], [0.68, 0.51, 0.20], [0.95, 0.97, 1.0]][s];
-  const sl = [13.5, 21.5, 11.0, -8][s], sn = [0.05, 0.0, 0.12, 1.2][s];
+  const gr = [[0.24, 0.48, 0.20], [0.34, 0.53, 0.19], [0.56, 0.43, 0.17], [0.89, 0.93, 0.97]][s];
+  const grAlt = [[0.33, 0.57, 0.24], [0.42, 0.60, 0.22], [0.68, 0.51, 0.20], [0.95, 0.97, 1.0]][s];
+  const sl = [14.5, 22.0, 11.5, -8][s], sn = [0.0, 0.0, 0.08, 1.2][s];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ny = n.getY(i);
     const k = 0.93 + ((i * 37) % 11) / 80;
     const ns = (Math.sin(x * 0.42 + z * 0.31) + Math.sin(z * 0.55 - x * 0.27) + 2) / 4;
     let q;
-    if (y < -12) q = [0.22, 0.24, 0.27]; // steep cliff abyss
-    else if (ny < 0.52) q = y > sl + 3 ? [0.78, 0.82, 0.88] : [0.38, 0.35, 0.33]; // exposed granite cliffs
-    else if (y > sl && ny > 0.34) q = [0.94, 0.96, 1.0]; // snow peaks
-    else if (y < 11.5 && Math.hypot(x, z) < 46 && ny > 0.55) {
+    if (y < -12) q = [0.22, 0.24, 0.27];
+    else if (ny < 0.54) q = y > sl + 3 ? [0.78, 0.82, 0.88] : [0.39, 0.36, 0.34];
+    else if (y > sl && ny > 0.34) q = [0.94, 0.96, 1.0];
+    else if (y < 12.2 && Math.hypot(x, z) < 46 && ny > 0.54) {
       q = ns < sn ? [0.92, 0.95, 0.98] : (ns > 0.62 ? grAlt : gr);
-    } else q = ny > 0.52 && y > sl - 5 ? [0.88, 0.91, 0.95] : [0.39, 0.36, 0.33];
+    } else q = ny > 0.52 && y > sl - 4 ? [0.88, 0.91, 0.95] : [0.39, 0.36, 0.33];
     c.setXYZ(i, q[0] * k, q[1] * k, q[2] * k);
   }
   c.needsUpdate = true;
   flowersInst.visible = s !== 3;
   trees.forEach(t => t.g.children.forEach(ch => {
     if (ch.geometry && ch.geometry.type === "ConeGeometry") {
-      ch.material.color.setHex(s === 3 ? 0xd2e0e8 : s === 2 ? 0x456b2e : s === 0 ? 0x265631 : 0x1e4a28);
+      ch.material.color.setHex(s === 3 ? 0xd2e0e8 : s === 2 ? 0x3b6126 : s === 0 ? 0x1c4a26 : 0x163d1e);
     }
   }));
 }
@@ -660,47 +790,39 @@ function paint(s) {
 // Interactables Registry
 const inter = [], wins = [], lights = [], chim = [], houseUpgrades = [];
 
-// Houses (Cal Pastor, Cal Fuster, unlockable Cal Ferrer) — rich multi-part alpine architecture
+// Houses (Cal Pastor, Cal Fuster, unlockable Cal Ferrer) — deep alpine stone plinths for sloped hills
 function makeHouse(w, d, h, wall, roof, x, z, ry, i) {
   const g = new THREE.Group();
-  const baseY = Math.max(0, H(x, z));
+  const baseY = H(x, z);
   g.position.set(x, baseY, z);
   g.rotation.y = ry;
-  // Stone plinth + porch step
-  box(w + 0.42, 0.42, d + 0.42, 0x7a736a, 0, 0.21, 0, g, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04, roughness: 0.94 });
-  box(1.4, 0.2, 0.55, 0x6e675e, 0, 0.1, d / 2 + 0.38, g, true, { map: texStone, roughness: 0.94 });
-  // Main stucco walls
+  box(w + 0.44, 1.25, d + 0.44, 0x7a736a, 0, -0.20, 0, g, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04, roughness: 0.94 });
+  box(1.4, 0.65, 0.58, 0x6e675e, 0, -0.10, d / 2 + 0.40, g, true, { map: texStone, roughness: 0.94 });
   box(w, h, d, wall, 0, h / 2 + 0.22, 0, g, true, { roughness: 0.86 });
-  // Pitched slate roof with ridge cap
   const r = new THREE.Mesh(new THREE.ConeGeometry(1, h * 0.88, 4), M(0x7e6d61, { map: texSlate, bumpMap: bumpSlate, bumpScale: 0.04, roughness: 0.78 }));
   r.rotation.y = Math.PI / 4;
   r.scale.set((w / 2 + 0.65) / 0.707, 1, (d / 2 + 0.65) / 0.707);
   r.position.y = h + 0.22 + h * 0.44;
   r.castShadow = true;
   g.add(r);
-  // Door, wooden jambs & little awning
   box(1.16, 1.85, 0.16, 0x3b2515, 0, 1.08, d / 2 + 0.02, g);
   box(0.92, 1.68, 0.16, 0x6b4526, 0, 1.0, d / 2 + 0.05, g, true, { map: texWood, bumpMap: bumpWood, bumpScale: 0.03 });
   box(1.45, 0.12, 0.55, 0x4c3523, 0, 2.02, d / 2 + 0.26, g);
-  // Glowing windows with shutters
   const wn = box(0.82, 0.72, 0.14, 0x26313f, w / 2 - 1, h * 0.62 + 0.22, d / 2 + 0.03, g, false, { roughness: 0.22, metalness: 0.15 });
   wins[i] = wn;
   box(0.82, 0.72, 0.14, 0x354254, -w / 2 + 1, h * 0.62 + 0.22, d / 2 + 0.03, g, false, { roughness: 0.22, metalness: 0.15 });
   box(0.22, 0.76, 0.08, 0x4b321d, w / 2 - 1.54, h * 0.62 + 0.22, d / 2 + 0.04, g);
   box(0.22, 0.76, 0.08, 0x4b321d, -w / 2 + 1.54, h * 0.62 + 0.22, d / 2 + 0.04, g);
-  // Chimney + timber frame + stacked firewood pile
   box(0.62, 1.55, 0.62, 0x776e64, w / 2 - 0.9, h + 1.1, -d / 4, g, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
   box(0.76, 0.14, 0.76, 0x524b44, w / 2 - 0.9, h + 1.9, -d / 4, g);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.24, h, 0.24, 0x473220, a * w / 2, h / 2 + 0.22, b * d / 2, g));
   box(w + 0.24, 0.18, 0.18, 0x473220, 0, h + 0.08, d / 2 + 0.05, g);
-  // Stacked firewood beside wall
   for (let lw = 0; lw < 3; lw++) {
     const log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 6), M(0x6c4829));
     log.rotation.x = Math.PI / 2;
     log.position.set(w / 2 + 0.32, 0.15 + (lw === 2 ? 0.18 : 0), -0.4 + (lw % 2) * 0.22);
     g.add(log);
   }
-  // Level 2 insulated dormer upgrade
   const upg = new THREE.Group();
   box(1.45, 0.98, 1.25, wall, -0.5, h + 0.65, 0.6, upg);
   const dr = new THREE.Mesh(new THREE.ConeGeometry(0.98, 0.72, 4), M(0x3a2a1d, { map: texSlate, roughness: 0.75 }));
@@ -719,6 +841,7 @@ function makeHouse(w, d, h, wall, roof, x, z, ry, i) {
   g.updateMatrixWorld(true);
   chim[i] = new THREE.Vector3(w / 2 - 0.9, h + 1.95, -d / 4).applyMatrix4(g.matrixWorld);
   inter.push(g);
+  addBoxCol(x, z, w / 2 + 0.25, d / 2 + 0.25, ry, () => g.visible);
   return g;
 }
 const houses = [
@@ -728,10 +851,11 @@ const houses = [
 ];
 houses[2].visible = false;
 
-// Barn (Grangeta) + Hay bales
+// Barn (Grangeta) + Hay bales + deep stone plinth
 const barn = new THREE.Group();
-barn.position.set(8.2, 0, 4.5);
+barn.position.set(8.2, H(8.2, 4.5), 4.5);
 barn.rotation.y = -0.5;
+box(5.5, 0.9, 4.4, 0x6c655c, 0, -0.35, 0, barn, true, { map: texStone });
 box(5.2, 2.5, 4.1, 0x7b5b3b, 0, 1.25, 0, barn, true, { map: texWood });
 for (let i = -2; i <= 2; i++) box(0.12, 2.5, 4.16, 0x5b4128, i * 1, 1.25, 0, barn);
 box(1.5, 1.85, 0.14, 0x472d19, 0, 0.92, 2.08, barn);
@@ -739,7 +863,7 @@ box(5.4, 0.22, 0.22, 0x4a3523, 0, 2.5, 2.1, barn);
 {
   const bg = new THREE.CylinderGeometry(2.55, 2.55, 5.5, 3);
   bg.rotateX(-Math.PI / 2); bg.rotateY(Math.PI / 2);
-  const rg = new THREE.Mesh(bg, M(0x9a7d48, { roughness: 0.85 }));
+  const rg = new THREE.Mesh(bg, M(0x745438, { map: texWood, roughness: 0.88 }));
   rg.scale.y = 0.62; rg.position.y = 2.5 + 0.62; rg.castShadow = true;
   barn.add(rg);
 }
@@ -752,18 +876,19 @@ for (let i = 0; i < 3; i++) {
 barn.userData = { kind: "barn" };
 sc.add(barn);
 inter.push(barn);
+addBoxCol(8.2, 4.5, 2.8, 2.25, -0.5);
 
-// 8 Hortet Plots with unique per-crop 3D visuals
+// 8 Terraced Hortet Plots grounded on H(x, z)
 const PP = [[-7.8, 4.0], [-4.6, 4.0], [-7.8, 7.0], [-4.6, 7.0], [-1.2, 4.5], [-1.2, 7.5], [-7.8, 9.8], [-4.6, 9.8]];
 const plots = [];
 PP.forEach(([x, z], i) => {
   const g = new THREE.Group();
-  g.position.set(x, 0, z);
-  const bed = box(2.45, 0.28, 2.45, 0xffffff, 0, 0.14, 0, g, true, { map: texSoilDry, roughness: 0.95 });
-  box(2.6, 0.14, 0.12, 0x62442a, 0, 0.14, 1.24, g);
-  box(2.6, 0.14, 0.12, 0x62442a, 0, 0.14, -1.24, g);
-  box(0.12, 0.14, 2.4, 0x62442a, 1.24, 0.14, 0, g);
-  box(0.12, 0.14, 2.4, 0x62442a, -1.24, 0.14, 0, g);
+  g.position.set(x, H(x, z), z);
+  const bed = box(2.45, 0.56, 2.45, 0xffffff, 0, 0.0, 0, g, true, { map: texSoilDry, roughness: 0.95 });
+  box(2.6, 0.22, 0.12, 0x62442a, 0, 0.2, 1.24, g);
+  box(2.6, 0.22, 0.12, 0x62442a, 0, 0.2, -1.24, g);
+  box(0.12, 0.22, 2.4, 0x62442a, 1.24, 0.2, 0, g);
+  box(0.12, 0.22, 2.4, 0x62442a, -1.24, 0.2, 0, g);
   const cr = new THREE.Group();
   for (let a = -1; a <= 1; a++) {
     for (let b = -1; b <= 1; b++) {
@@ -784,22 +909,39 @@ PP.forEach(([x, z], i) => {
   plots[i] = { g, cr, bed };
 });
 
-// Garden Fence + Scarecrow
+// Garden Fence (with walk-in gate at east side) + Grounded Scarecrow
 const fence = new THREE.Group(); sc.add(fence);
 {
   const x0 = -9.4, x1 = -2.9, z0 = 2.5, z1 = 11.2;
-  for (let x = x0; x <= x1 + 0.1; x += 1.62) { box(0.18, 0.95, 0.18, 0x6a4a2c, x, 0.48, z0, fence); box(0.18, 0.95, 0.18, 0x6a4a2c, x, 0.48, z1, fence); }
-  for (let z = z0; z <= z1 + 0.1; z += 1.74) { box(0.18, 0.95, 0.18, 0x6a4a2c, x0, 0.48, z, fence); box(0.18, 0.95, 0.18, 0x6a4a2c, x1, 0.48, z, fence); }
-  [0.35, 0.72].forEach(y => {
-    box(x1 - x0, 0.08, 0.08, 0x7a5a3a, (x0 + x1) / 2, y, z0, fence);
-    box(x1 - x0, 0.08, 0.08, 0x7a5a3a, (x0 + x1) / 2, y, z1, fence);
-    box(0.08, 0.08, z1 - z0, 0x7a5a3a, x0, y, (z0 + z1) / 2, fence);
-    box(0.08, 0.08, z1 - z0, 0x7a5a3a, x1, y, (z0 + z1) / 2, fence);
+  for (let x = x0; x <= x1 + 0.1; x += 1.62) {
+    box(0.18, 1.15, 0.18, 0x6a4a2c, x, H(x, z0) + 0.42, z0, fence);
+    box(0.18, 1.15, 0.18, 0x6a4a2c, x, H(x, z1) + 0.42, z1, fence);
+  }
+  for (let z = z0; z <= z1 + 0.1; z += 1.74) {
+    box(0.18, 1.15, 0.18, 0x6a4a2c, x0, H(x0, z) + 0.42, z, fence);
+    if (z < 5.2 || z > 8.6) box(0.18, 1.15, 0.18, 0x6a4a2c, x1, H(x1, z) + 0.42, z, fence);
+  }
+  [0.35, 0.72].forEach(yo => {
+    for (let s = 0; s < 4; s++) {
+      const mx = x0 + (s + 0.5) * (x1 - x0) / 4, sw = (x1 - x0) / 4;
+      box(sw, 0.08, 0.08, 0x7a5a3a, mx, H(mx, z0) + yo, z0, fence);
+      box(sw, 0.08, 0.08, 0x7a5a3a, mx, H(mx, z1) + yo, z1, fence);
+    }
+    for (let s = 0; s < 5; s++) {
+      const mz = z0 + (s + 0.5) * (z1 - z0) / 5, sw = (z1 - z0) / 5;
+      box(0.08, 0.08, sw, 0x7a5a3a, x0, H(x0, mz) + yo, mz, fence);
+      if (s !== 2) box(0.08, 0.08, sw, 0x7a5a3a, x1, H(x1, mz) + yo, mz, fence);
+    }
   });
+  addBoxCol((x0 + x1) / 2, z0, (x1 - x0) / 2, 0.14, 0);
+  addBoxCol((x0 + x1) / 2, z1, (x1 - x0) / 2, 0.14, 0);
+  addBoxCol(x0, (z0 + z1) / 2, 0.14, (z1 - z0) / 2, 0);
+  addBoxCol(x1, 3.8, 0.14, 1.35, 0);
+  addBoxCol(x1, 9.9, 0.14, 1.35, 0);
 }
 const scarEyes = [];
 {
-  const q = new THREE.Group(); q.position.set(-6.2, 0, 5.5);
+  const q = new THREE.Group(); q.position.set(-6.2, H(-6.2, 5.5), 5.5);
   box(0.1, 2.0, 0.1, 0x5d4329, 0, 1, 0, q);
   box(1.5, 0.1, 0.1, 0x5d4329, 0, 1.55, 0, q);
   box(0.6, 0.7, 0.2, 0x6a4a2c, 0, 1.3, 0, q);
@@ -814,16 +956,17 @@ const scarEyes = [];
   ht.position.y = 2.45; q.add(ht);
   box(0.7, 0.04, 0.7, 0x4a3523, 0, 2.27, 0, q);
   sc.add(q);
+  addCircleCol(-6.2, 5.5, 0.38);
 }
 
 // Interactive Well + Upgradeable Irrigation Wheel (Sínia)
 const wellGroup = new THREE.Group();
-wellGroup.position.set(0.6, 0, 2.2);
+wellGroup.position.set(0.6, H(0.6, 2.2), 2.2);
 {
-  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.9, 12), M(0xffffff, { map: texStone }));
-  w.position.y = 0.45; w.castShadow = true; wellGroup.add(w);
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.98, 1.25, 12), M(0xffffff, { map: texStone }));
+  w.position.y = 0.28; w.castShadow = true; wellGroup.add(w);
   const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(0.7, 12), M(0x2a7699, { roughness: 0.15, metalness: 0.2 }));
-  waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 0.82; wellGroup.add(waterDisc);
+  waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 0.84; wellGroup.add(waterDisc);
   box(0.12, 1.65, 0.12, 0x5d4329, -0.72, 1.4, 0, wellGroup);
   box(0.12, 1.65, 0.12, 0x5d4329, 0.72, 1.4, 0, wellGroup);
   box(1.9, 0.12, 0.12, 0x5d4329, 0, 2.2, 0, wellGroup);
@@ -845,10 +988,12 @@ wellGroup.add(siniaWheel);
 wellGroup.userData = { kind: "well" };
 sc.add(wellGroup);
 inter.push(wellGroup);
+addCircleCol(0.6, 2.2, 1.02);
 
 // Market + Unlockable Bakery/Forge Workshop (Taller)
 const market = new THREE.Group();
-market.position.set(0.2, 0, -6.5);
+market.position.set(0.2, H(0.2, -6.5), -6.5);
+box(3.1, 0.55, 2.1, 0x686158, 0, -0.25, 0, market, true, { map: texStone });
 [[-1.4, -0.85], [1.4, -0.85], [-1.4, 0.85], [1.4, 0.85]].forEach(([a, b]) => box(0.15, 2.05, 0.15, 0x5d4329, a, 1.02, b, market));
 box(3.0, 0.1, 2.0, 0xc0392b, 0, 2.08, 0, market);
 for (let i = 0; i < 5; i++) box(0.5, 0.12, 2.02, 0xf2e7d2, -1.2 + i * 0.6, 2.09, 0, market);
@@ -859,27 +1004,29 @@ box(0.42, 0.42, 0.42, 0x8a6a2c, 0.82, 0.98, -0.3, market);
 market.userData = { kind: "market" };
 sc.add(market);
 inter.push(market);
+addBoxCol(0.2, -6.5, 1.55, 1.05, 0);
 
 const workshop = new THREE.Group();
-workshop.position.set(3.8, 0, -6.6);
+workshop.position.set(3.8, H(3.8, -6.6), -6.6);
 workshop.rotation.y = -0.25;
-box(2.8, 0.3, 2.2, 0x5c554d, 0, 0.15, 0, workshop, true, { map: texStone });
+box(2.9, 0.95, 2.3, 0x5c554d, 0, -0.18, 0, workshop, true, { map: texStone });
 box(1.5, 1.45, 1.4, 0x8e593e, -0.4, 0.9, -0.1, workshop);
 const kilnDome = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8, 0, 6.28, 0, 1.6), M(0x9a5c3d));
 kilnDome.position.set(-0.4, 1.6, -0.1); workshop.add(kilnDome);
 box(0.55, 1.2, 0.55, 0x6a6158, -0.4, 2.35, -0.1, workshop);
 const forgeGlow = box(0.58, 0.48, 0.15, 0xff6e24, -0.4, 0.62, 0.62, workshop, false, { emissive: 0xff4500, emissiveIntensity: 1.1 });
-// Anvil
 box(0.45, 0.38, 0.35, 0x4f3621, 0.85, 0.34, 0.35, workshop);
 box(0.62, 0.22, 0.28, 0x353b42, 0.85, 0.64, 0.35, workshop, true, { metalness: 0.78, roughness: 0.3 });
 workshop.userData = { kind: "workshop" };
 workshop.visible = false;
 sc.add(workshop);
 inter.push(workshop);
+addBoxCol(3.8, -6.6, 1.45, 1.15, -0.25, () => workshop.visible);
 
 // Chicken Coop (Galliner) + Sheepfold (Pleta)
 const coop = new THREE.Group();
-coop.position.set(-4.2, 0, -9.2);
+coop.position.set(-4.2, H(-4.2, -9.2), -9.2);
+box(2.9, 0.85, 2.05, 0x625b53, 0, -0.35, 0, coop, true, { map: texStone });
 box(2.7, 1.4, 1.85, 0x8a6a44, 0, 0.7, 0, coop, true, { map: texWood });
 {
   const r = new THREE.Mesh(new THREE.ConeGeometry(1, 0.92, 4), M(0x5a4330));
@@ -890,31 +1037,31 @@ coop.userData = { kind: "coop" };
 coop.visible = false;
 sc.add(coop);
 inter.push(coop);
+addBoxCol(-4.2, -9.2, 1.4, 1.0, 0, () => coop.visible);
 
 const sheepfold = new THREE.Group();
-sheepfold.position.set(9.2, 0, -1.0);
+sheepfold.position.set(9.2, H(9.2, -1.0), -1.0);
 {
   const x0 = -2.2, x1 = 2.2, z0 = -1.8, z1 = 1.8;
-  for (let x = x0; x <= x1 + 0.1; x += 1.4) { box(0.14, 0.8, 0.14, 0x6a4a2c, x, 0.4, z0, sheepfold); box(0.14, 0.8, 0.14, 0x6a4a2c, x, 0.4, z1, sheepfold); }
-  for (let z = z0; z <= z1 + 0.1; z += 1.2) { box(0.14, 0.8, 0.14, 0x6a4a2c, x0, 0.4, z, sheepfold); box(0.14, 0.8, 0.14, 0x6a4a2c, x1, 0.4, z, sheepfold); }
-  box(2.1, 1.25, 1.4, 0x7b5c3b, 1.0, 0.62, -1.0, sheepfold, true, { map: texWood });
+  for (let x = x0; x <= x1 + 0.1; x += 1.4) { box(0.14, 0.95, 0.14, 0x6a4a2c, x, 0.32, z0, sheepfold); box(0.14, 0.95, 0.14, 0x6a4a2c, x, 0.32, z1, sheepfold); }
+  for (let z = z0; z <= z1 + 0.1; z += 1.2) { box(0.14, 0.95, 0.14, 0x6a4a2c, x0, 0.32, z, sheepfold); box(0.14, 0.95, 0.14, 0x6a4a2c, x1, 0.32, z, sheepfold); }
+  box(2.1, 1.45, 1.4, 0x7b5c3b, 1.0, 0.52, -1.0, sheepfold, true, { map: texWood });
 }
 sheepfold.userData = { kind: "barn" };
 sheepfold.visible = false;
 sc.add(sheepfold);
 inter.push(sheepfold);
+addBoxCol(10.2, -2.0, 1.1, 0.75, 0, () => sheepfold.visible);
 
-// Mountain Cliffside Lookout & Winch (Mirador del Cingle — NO river!)
+// Mountain Cliffside Lookout & Winch (Mirador del Cingle)
 const lookout = new THREE.Group();
-lookout.position.set(4.2, 0.05, 13.0);
-// Stone cliff buttresses & timber deck cantilevering over the abyss
-box(3.4, 1.6, 1.6, 0x6b645c, 0, -0.7, -0.6, lookout, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
+lookout.position.set(4.2, H(4.2, 12.8) + 0.08, 13.0);
+box(3.4, 2.2, 1.6, 0x6b645c, 0, -0.95, -0.6, lookout, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
 box(3.8, 0.22, 3.6, 0x7c5838, 0, 0.16, 0.9, lookout, true, { map: texWood, bumpMap: bumpWood, bumpScale: 0.03 });
 [[-1.65, 0.2], [1.65, 0.2], [-1.65, 2.45], [1.65, 2.45], [0, 2.45]].forEach(([a, b]) => box(0.16, 1.05, 0.16, 0x4e3520, a, 0.72, b, lookout));
 box(3.5, 0.1, 0.12, 0x5c3e24, 0, 1.15, 2.45, lookout);
 box(0.12, 0.1, 2.4, 0x5c3e24, -1.65, 1.15, 1.25, lookout);
 box(0.12, 0.1, 2.4, 0x5c3e24, 1.65, 1.15, 1.25, lookout);
-// Brass mountain spyglass + hoisting winch + fluttering banner
 box(0.12, 1.1, 0.12, 0x4a3421, -1.0, 0.78, 1.8, lookout);
 const spyglass = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.62, 8), M(0xd6a648, { metalness: 0.82, roughness: 0.24 }));
 spyglass.rotation.x = Math.PI / 2 - 0.18;
@@ -929,13 +1076,13 @@ lookout.userData = { kind: "lookout" };
 sc.add(lookout);
 inter.push(lookout);
 
-// Central Plaza Hearth (Foguera de la Plaça) + Street Lanterns + Campanar + Apotecari
+// Central Plaza Hearth (Foguera de la Plaça)
 const plazaFire = new THREE.Group();
-plazaFire.position.set(0, 0, -2.0);
+plazaFire.position.set(0, H(0, -2.0), -2.0);
 {
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
-    box(0.32, 0.24, 0.28, 0x706960, Math.cos(a) * 0.62, 0.12, Math.sin(a) * 0.62, plazaFire, true, { map: texStone });
+    box(0.32, 0.28, 0.28, 0x706960, Math.cos(a) * 0.62, 0.1, Math.sin(a) * 0.62, plazaFire, true, { map: texStone });
   }
   box(0.55, 0.14, 0.14, 0x5c3e24, 0, 0.14, 0, plazaFire);
   box(0.14, 0.14, 0.55, 0x4e3520, 0, 0.2, 0, plazaFire);
@@ -949,11 +1096,12 @@ plazaFire.add(plazaLight);
 plazaFire.userData = { kind: "plazafire" };
 sc.add(plazaFire);
 inter.push(plazaFire);
+addCircleCol(0, -2.0, 0.82);
 
 const streetLanterns = [];
 [[-3.0, 1.4], [3.5, 0.4], [-3.8, -5.8], [3.8, -1.8]].forEach(([lx, lz]) => {
   const lg = new THREE.Group();
-  lg.position.set(lx, Math.max(0, H(lx, lz)), lz);
+  lg.position.set(lx, H(lx, lz), lz);
   box(0.14, 2.2, 0.14, 0x4a3420, 0, 1.1, 0, lg);
   box(0.42, 0.1, 0.1, 0x4a3420, 0.18, 2.15, 0, lg);
   const gl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22), M(0xffcc66, { emissive: 0xff9a24, emissiveIntensity: 0.4 }));
@@ -966,9 +1114,9 @@ const streetLanterns = [];
 
 // Unlockable Village Bell Tower (Campanar del Poble)
 const bellTower = new THREE.Group();
-bellTower.position.set(3.2, 0, -9.2);
+bellTower.position.set(3.2, H(3.2, -9.2), -9.2);
 bellTower.rotation.y = -0.2;
-box(2.0, 0.45, 2.0, 0x6a635b, 0, 0.22, 0, bellTower, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
+box(2.1, 1.05, 2.1, 0x6a635b, 0, -0.1, 0, bellTower, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
 box(1.55, 3.6, 1.55, 0x82796e, 0, 2.2, 0, bellTower, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
 [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]].forEach(([a, b]) => box(0.24, 1.25, 0.24, 0x5c554d, a, 4.6, b, bellTower));
 const bellPivot = new THREE.Group();
@@ -985,12 +1133,13 @@ bellTower.userData = { kind: "bell" };
 bellTower.visible = false;
 sc.add(bellTower);
 inter.push(bellTower);
+addBoxCol(3.2, -9.2, 1.05, 1.05, -0.2, () => bellTower.visible);
 
 // Unlockable Herbalist & Stone Granary (Refugi Apotecari)
 const apothecary = new THREE.Group();
-apothecary.position.set(-10.6, 0, 1.8);
+apothecary.position.set(-10.6, H(-10.6, 1.8), 1.8);
 apothecary.rotation.y = 0.65;
-box(2.8, 0.35, 2.4, 0x6b645c, 0, 0.17, 0, apothecary, true, { map: texStone });
+box(2.9, 0.95, 2.5, 0x6b645c, 0, -0.15, 0, apothecary, true, { map: texStone });
 box(2.4, 1.75, 2.0, 0x8d967d, 0, 1.2, 0, apothecary, true, { roughness: 0.86 });
 {
   const ar = new THREE.Mesh(new THREE.ConeGeometry(1.85, 1.15, 4), M(0x425641, { map: texSlate }));
@@ -1005,12 +1154,111 @@ apothecary.userData = { kind: "apothecary" };
 apothecary.visible = false;
 sc.add(apothecary);
 inter.push(apothecary);
+addBoxCol(-10.6, 1.8, 1.5, 1.25, 0.65, () => apothecary.visible);
+
+// Unlockable Alpine Windmill (Molí de Vent alpí) on East Ridge
+const windmill = new THREE.Group();
+windmill.position.set(10.8, H(10.8, 2.0), 2.0);
+windmill.rotation.y = -0.85;
+{
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.55, 1.5, 8), M(0x766e65, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 }));
+  base.position.y = 0.25; base.castShadow = true; windmill.add(base);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.22, 3.3, 8), M(0xd8cbb8, { roughness: 0.85 }));
+  body.position.y = 2.55; body.castShadow = true; windmill.add(body);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(1.18, 1.3, 8), M(0x4f3b2e, { map: texSlate }));
+  cap.position.y = 4.82; cap.castShadow = true; windmill.add(cap);
+  box(0.75, 1.35, 0.14, 0x523620, 0, 0.9, 1.22, windmill, true, { map: texWood });
+}
+const windmillBlades = new THREE.Group();
+windmillBlades.position.set(0, 3.85, 1.12);
+for (let b = 0; b < 4; b++) {
+  const arm = new THREE.Group();
+  arm.rotation.z = (b * Math.PI) / 2;
+  box(0.12, 2.1, 0.08, 0x5e4126, 0, 1.05, 0, arm);
+  box(0.55, 1.65, 0.04, 0xf2ead6, 0.3, 1.18, 0.02, arm);
+  windmillBlades.add(arm);
+}
+windmill.add(windmillBlades);
+windmill.userData = { kind: "windmill" };
+windmill.visible = false;
+sc.add(windmill);
+inter.push(windmill);
+addCircleCol(10.8, 2.0, 1.55, () => windmill.visible);
+
+// Unlockable Watchtower (Torre de Guaita) guarding North-East Approach
+const watchtower = new THREE.Group();
+watchtower.position.set(9.8, H(9.8, -8.2), -8.2);
+watchtower.rotation.y = -0.35;
+box(1.9, 1.2, 1.9, 0x625b52, 0, -0.1, 0, watchtower, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
+[[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65]].forEach(([px, pz]) =>
+  box(0.22, 3.6, 0.22, 0x593d24, px, 2.1, pz, watchtower, true, { map: texWood })
+);
+box(2.15, 0.22, 2.15, 0x735232, 0, 3.7, 0, watchtower, true, { map: texWood });
+[[-0.95, 0], [0.95, 0]].forEach(([px]) => box(0.14, 0.72, 2.05, 0x5d4026, px, 4.12, 0, watchtower));
+[[0, -0.95], [0, 0.95]].forEach(([, pz]) => box(2.05, 0.72, 0.14, 0x5d4026, 0, 4.12, pz, watchtower));
+const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.58, 1.1, 4), M(0x523f32, { map: texSlate }));
+towerRoof.rotation.y = Math.PI / 4; towerRoof.position.y = 5.45; towerRoof.castShadow = true; watchtower.add(towerRoof);
+const towerTorch = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff8c24 }));
+towerTorch.position.set(0, 4.4, 0.9); watchtower.add(towerTorch);
+watchtower.userData = { kind: "watchtower" };
+watchtower.visible = false;
+sc.add(watchtower);
+inter.push(watchtower);
+addCircleCol(9.8, -8.2, 1.25, () => watchtower.visible);
+
+// Unlockable Northern Defensive Rampart (Muralla i Empalissada)
+const palisade = new THREE.Group();
+{
+  const segs = [[-12.2, -12.6, -4.6, -12.8], [2.4, -12.8, 11.4, -11.5]];
+  segs.forEach(([x0, z0, x1, z1]) => {
+    const steps = 11;
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = H(x, z);
+      box(0.68, 0.9, 0.56, 0x6b645c, x, y + 0.15, z, palisade, true, { map: texStone });
+      const stake = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.45, 6), M(0x6e4b2c, { map: texWood }));
+      stake.position.set(x, y + 1.15, z); stake.castShadow = true; palisade.add(stake);
+    }
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0), ang = -Math.atan2(z1 - z0, x1 - x0);
+    addBoxCol(mx, mz, len / 2, 0.42, ang, () => palisade.visible);
+  });
+}
+palisade.visible = false;
+sc.add(palisade);
+
+// Physical 3D Merchant Caravan Wagon & Pack Mule along Northern Mountain Road
+const caravanGroup = new THREE.Group();
+caravanGroup.position.set(-1.6, H(-1.6, -13.6), -13.6);
+caravanGroup.rotation.y = 0.18;
+{
+  box(2.1, 0.16, 1.25, 0x5c3e24, 0, 0.55, 0, caravanGroup, true, { map: texWood });
+  box(2.05, 0.45, 0.1, 0x6f4b2c, 0, 0.85, 0.6, caravanGroup);
+  box(2.05, 0.45, 0.1, 0x6f4b2c, 0, 0.85, -0.6, caravanGroup);
+  const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 2.0, 10, 1, false, 0, Math.PI), M(0xf0e4cd, { roughness: 0.9 }));
+  canopy.rotation.z = Math.PI / 2; canopy.rotation.y = Math.PI / 2;
+  canopy.position.set(0, 1.05, 0); canopy.castShadow = true; caravanGroup.add(canopy);
+  [[-0.7, 0.72], [0.7, 0.72], [-0.7, -0.72], [0.7, -0.72]].forEach(([wx, wz]) => {
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 10), M(0x4b321d));
+    wh.rotation.x = Math.PI / 2; wh.position.set(wx, 0.42, wz); wh.castShadow = true; caravanGroup.add(wh);
+  });
+  // Pack mule harnessed ahead
+  box(0.88, 0.5, 0.38, 0x7b634e, 1.85, 0.62, 0, caravanGroup);
+  box(0.32, 0.28, 0.28, 0x6b5542, 2.38, 0.88, 0, caravanGroup);
+  [[-0.28, 0.14], [-0.28, -0.14], [0.28, 0.14], [0.28, -0.14]].forEach(([lx, lz]) =>
+    box(0.08, 0.4, 0.08, 0x3f3126, 1.85 + lx, 0.2, lz, caravanGroup)
+  );
+  const cLantern = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.18), M(0xffba49, { emissive: 0xff8a1a, emissiveIntensity: 1.0 }));
+  cLantern.position.set(1.12, 1.38, 0.62); caravanGroup.add(cLantern);
+}
+caravanGroup.userData = { kind: "caravan" };
+sc.add(caravanGroup);
+inter.push(caravanGroup);
+addBoxCol(-1.6, -13.6, 1.45, 0.85, 0.18, () => caravanGroup.visible);
 
 // Eastern Quarry / Mine (Mina i Pedrera)
 const mineGroup = new THREE.Group();
-mineGroup.position.set(14.8, 0, -1.2);
+mineGroup.position.set(14.8, H(14.8, -1.2), -1.2);
 mineGroup.rotation.y = -1.25;
-box(3.4, 2.7, 2.4, 0x5c5853, 0, 1.35, -0.5, mineGroup, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.05 });
+box(3.5, 3.2, 2.5, 0x5c5853, 0, 1.1, -0.5, mineGroup, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.05 });
 box(1.8, 2.0, 0.8, 0x161414, 0, 1.0, 0.45, mineGroup);
 box(0.22, 2.2, 0.24, 0x5e4024, -0.95, 1.1, 0.82, mineGroup);
 box(0.22, 2.2, 0.24, 0x5e4024, 0.95, 1.1, 0.82, mineGroup);
@@ -1023,19 +1271,22 @@ box(0.95, 0.55, 1.2, 0x4d4743, 0, 0.45, 2.1, mineGroup, true, { metalness: 0.45,
 mineGroup.userData = { kind: "mine" };
 sc.add(mineGroup);
 inter.push(mineGroup);
+addBoxCol(14.8, -1.2, 1.85, 1.5, -1.25);
 
 const ores = [];
 [[12.2, 0.8], [13.2, -3.5], [15.5, 2.4], [11.5, -5.2]].forEach(([ox, oz], i) => {
   const og = new THREE.Group();
-  og.position.set(ox, Math.max(0, H(ox, oz)), oz);
+  og.position.set(ox, H(ox, oz), oz);
   const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), M(0x6e6c69, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04, roughness: 0.9 }));
-  rk.position.y = 0.5; rk.scale.set(1.15, 0.85, 1.0); rk.castShadow = true; og.add(rk);
+  rk.position.y = 0.42; rk.scale.set(1.15, 0.85, 1.0); rk.castShadow = true; og.add(rk);
   const vein = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), M(i === 3 ? 0xa569bd : 0x9aa4b2, { metalness: 0.82, roughness: 0.22, emissive: i === 3 ? 0x4a146c : 0x000000 }));
-  vein.position.set(0.32, 0.82, 0.22); og.add(vein);
+  vein.position.set(0.32, 0.76, 0.22); og.add(vein);
   og.userData = { kind: "ore", i };
   sc.add(og);
   inter.push(og);
-  ores.push({ g: og, cd: 0, crystal: i === 3, by: -1 });
+  const oreObj = { g: og, cd: 0, crystal: i === 3, by: -1 };
+  ores.push(oreObj);
+  addCircleCol(ox, oz, 0.82, () => oreObj.g.visible);
 });
 
 // Perimeter Braziers (Fogueres de Guaita) + Fanal de la Vall (Grand Beacon)
@@ -1044,9 +1295,9 @@ const brazierFlames = [];
 const brazierLights = [];
 [[-11.2, 2.5], [10.8, 9.2]].forEach(([bx, bz], i) => {
   const bg = new THREE.Group();
-  bg.position.set(bx, Math.max(0, H(bx, bz)), bz);
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.7, 8), M(0x5c5750, { map: texStone, bumpMap: bumpStone, bumpScale: 0.03 }));
-  st.position.y = 0.35; st.castShadow = true; bg.add(st);
+  bg.position.set(bx, H(bx, bz), bz);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 0.9, 8), M(0x5c5750, { map: texStone, bumpMap: bumpStone, bumpScale: 0.03 }));
+  st.position.y = 0.25; st.castShadow = true; bg.add(st);
   box(0.75, 0.14, 0.75, 0x33373d, 0, 0.75, 0, bg, true, { metalness: 0.75, roughness: 0.3 });
   const fl = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.75, 6), new THREE.MeshBasicMaterial({ color: 0xff7b1c }));
   fl.position.y = 1.12; fl.visible = false; bg.add(fl);
@@ -1058,13 +1309,14 @@ const brazierLights = [];
   sc.add(bg);
   inter.push(bg);
   braziers.push(bg);
+  addCircleCol(bx, bz, 0.65);
 });
 
 const fanal = new THREE.Group();
-fanal.position.set(-2.5, 0, -2.5);
+fanal.position.set(-2.5, H(-2.5, -2.5), -2.5);
 {
-  const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 1.3, 8), M(0x706960, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 }));
-  bs.position.y = 0.65; bs.castShadow = true; fanal.add(bs);
+  const bs = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 1.5, 8), M(0x706960, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 }));
+  bs.position.y = 0.55; bs.castShadow = true; fanal.add(bs);
   box(0.55, 2.4, 0.55, 0x8a8278, 0, 2.4, 0, fanal, true, { map: texStone });
   const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), M(0xffd269, { emissive: 0xffa822, emissiveIntensity: 1.4, metalness: 0.45, roughness: 0.18 }));
   orb.position.y = 4.1; fanal.add(orb);
@@ -1074,36 +1326,40 @@ fanal.position.set(-2.5, 0, -2.5);
 }
 fanal.visible = false;
 sc.add(fanal);
+addCircleCol(-2.5, -2.5, 1.05, () => fanal.visible);
 
 // Multi-tiered Stylized Alpine Pine Trees
 function pine() {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 1.35, 7), M(0x5a3f26, { map: texWood }));
-  trunk.position.y = 0.67; trunk.castShadow = true; g.add(trunk);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 1.75, 7), M(0x5a3f26, { map: texWood }));
+  trunk.position.y = 0.45; trunk.castShadow = true; g.add(trunk);
   [[1.42, 1.65, 1.22], [1.1, 1.5, 2.22], [0.8, 1.35, 3.15], [0.46, 1.05, 3.92]].forEach(([r, h, y]) => {
-    const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), M(0x265631, { roughness: 0.88 }));
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), M(0x1c4a26, { roughness: 0.9 }));
     c.position.y = y; c.castShadow = true; g.add(c);
   });
   return g;
 }
-for (let n = 0, t = 0; n < 520 && t < 30; n++) {
+for (let n = 0, t = 0; n < 560 && t < 30; n++) {
   const x = (rnd() - 0.5) * 80, z = -34 + rnd() * 44, r = Math.hypot(x, z), y = H(x, z);
-  if (r < 14 || y < -0.2 || y > 22 || z > 10.5) continue;
-  if ([[-7.2, -3.2], [6.6, -5], [8.2, 4.5], [-1.2, -10.8], [14.8, -1.2], [-8.5, -8.2], [-10.6, 1.8], [3.2, -9.2]].some(b => Math.hypot(x - b[0], z - b[1]) < 5.0)) continue;
+  if (r < 14.5 || y < -0.2 || y > 22 || z > 10.5) continue;
+  if ([[-7.2, -3.2], [6.6, -5], [8.2, 4.5], [-1.2, -10.8], [14.8, -1.2], [-8.5, -8.2], [-10.6, 1.8], [3.2, -9.2], [10.8, 2.0], [9.8, -8.2], [-1.6, -13.6]].some(b => Math.hypot(x - b[0], z - b[1]) < 4.5)) continue;
   const g = pine();
   g.position.set(x, y, z);
-  g.scale.setScalar(0.9 + rnd() * 0.75);
+  const scT = 0.9 + rnd() * 0.75;
+  g.scale.setScalar(scT);
   g.userData = { kind: "tree", i: t };
   sc.add(g);
   inter.push(g);
-  trees.push({ g, cd: 0, by: -1 });
+  const trObj = { g, cd: 0, by: -1 };
+  trees.push(trObj);
+  addCircleCol(x, z, 0.42 * scT, () => trObj.g.visible);
   t++;
 }
 
 const forages = [];
 [[-12.5, -2.5], [11.5, 7.2], [-10.8, 9.2], [11.0, -8.5]].forEach(([fx, fz], i) => {
   const fg = new THREE.Group();
-  fg.position.set(fx, Math.max(0, H(fx, fz)), fz);
+  fg.position.set(fx, H(fx, fz), fz);
   const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), M(i % 2 ? 0x3b6e35 : 0x5c4733));
   bush.position.y = 0.35; bush.castShadow = true; fg.add(bush);
   for (let k = 0; k < 4; k++) {
@@ -1117,7 +1373,7 @@ const forages = [];
   forages.push({ g: fg, cd: 0, berry: i % 2 === 1 });
 });
 
-// Animals: Goats, Chickens, Sheep, Sheepdog, Night Wolves
+// Animals: Goats, Chickens, Sheep, Sheepdog
 const goats = [], hens = [], sheep = [], wolves = [];
 const GN = ["Blanca", "Moreneta", "Cornuda", "Pebrot", "Lluna"];
 const HNm = ["Pita", "Roseta", "Plomes", "Clo"];
@@ -1137,7 +1393,8 @@ for (let i = 0; i < 5; i++) {
   box(0.04, 0.16, 0.04, 0xd8d0c0, 0.74, 0.62, 0, g);
   box(0.08, 0.12, 0.05, c, -0.42, 0.72, 0, g);
   [[-0.3, 0.14], [-0.3, -0.14], [0.3, 0.14], [0.3, -0.14]].forEach(([a, b]) => box(0.08, 0.35, 0.08, 0x3a322a, a, 0.18, b, g));
-  g.position.set(4.5 + i * 0.8, 0, 8);
+  const gx = 4.5 + i * 0.8, gz = 8.0;
+  g.position.set(gx, H(gx, gz), gz);
   g.userData = { kind: "animal", t: "g", i };
   sc.add(g); inter.push(g);
   goats.push({ g, tx: 5, tz: 8.5, w: 0 });
@@ -1152,7 +1409,8 @@ for (let i = 0; i < 4; i++) {
   box(0.06, 0.1, 0.05, 0xc92a1e, 0.22, 0.65, 0, g);
   box(0.1, 0.22, 0.2, c, -0.24, 0.45, 0, g).rotation.z = 0.5;
   [-1, 1].forEach(z => box(0.03, 0.16, 0.03, 0xe8a020, 0, 0.08, z * 0.05, g));
-  g.position.set(-4.2 + i * 0.5, 0, -7.8);
+  const hx = -4.2 + i * 0.5, hz = -7.8;
+  g.position.set(hx, H(hx, hz), hz);
   g.visible = false;
   g.userData = { kind: "animal", t: "h", i };
   sc.add(g); inter.push(g);
@@ -1167,7 +1425,8 @@ for (let i = 0; i < 4; i++) {
   box(0.26, 0.26, 0.24, 0x2f2824, 0.52, 0.66, 0, g);
   [-1, 1].forEach(z => box(0.06, 0.14, 0.08, 0x2f2824, 0.48, 0.72, z * 0.18, g));
   [[-0.25, 0.16], [-0.25, -0.16], [0.25, 0.16], [0.25, -0.16]].forEach(([a, b]) => box(0.08, 0.34, 0.08, 0x25201c, a, 0.17, b, g));
-  g.position.set(8.2 + (i % 2) * 1.4, 0, -0.8 + Math.floor(i / 2) * 1.3);
+  const sx = 8.2 + (i % 2) * 1.4, sz = -0.8 + Math.floor(i / 2) * 1.3;
+  g.position.set(sx, H(sx, sz), sz);
   g.visible = false;
   g.userData = { kind: "animal", t: "s", i };
   sc.add(g); inter.push(g);
@@ -1183,34 +1442,175 @@ box(0.18, 0.14, 0.16, 0xd8be9a, 0.56, 0.56, 0, dog);
 box(0.06, 0.12, 0.08, 0x3d2514, 0.36, 0.76, 0.14, dog);
 box(0.06, 0.12, 0.08, 0x3d2514, 0.36, 0.76, -0.14, dog);
 box(0.08, 0.22, 0.08, 0x7b5230, -0.38, 0.58, 0, dog).rotation.z = -0.6;
-box(0.06, 0.06, 0.32, 0xc92a1e, 0.25, 0.52, 0, dog); // red collar
+box(0.06, 0.06, 0.32, 0xc92a1e, 0.25, 0.52, 0, dog);
 [[-0.22, 0.11], [-0.22, -0.11], [0.22, 0.11], [0.22, -0.11]].forEach(([a, b]) => box(0.07, 0.28, 0.07, 0x472d18, a, 0.14, b, dog));
-dog.position.set(1.5, 0, 5.5);
+dog.position.set(1.5, H(1.5, 5.5), 5.5);
 dog.visible = false;
 dog.userData = { kind: "dog" };
 sc.add(dog);
 inter.push(dog);
 
-// Night Wolves
-for (let i = 0; i < 2; i++) {
-  const wg = new THREE.Group();
-  addShadowDisc(wg, 0.48, 0.02);
-  box(0.88, 0.42, 0.34, 0x454952, 0, 0.52, 0, wg);
-  box(0.34, 0.28, 0.26, 0x383b42, 0.52, 0.72, 0, wg);
-  box(0.22, 0.14, 0.16, 0x2c2f36, 0.72, 0.66, 0, wg);
+// Playable Hero Avatar ("El Batlle de Farmia")
+const pm = (par, geo, col, x, y, z) => { const m = new THREE.Mesh(geo, M(col)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+const pv = (par, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); par.add(q); return q; };
+
+const heroGroup = new THREE.Group();
+addShadowDisc(heroGroup, 0.44, 0.02);
+const heroRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.46, 0.56, 24),
+  new THREE.MeshBasicMaterial({ color: 0xe8b04a, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+);
+heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.03;
+heroGroup.add(heroRing);
+const heroBody = pv(heroGroup, 0, 0, 0);
+pm(heroBody, new THREE.CylinderGeometry(0.22, 0.31, 0.72, 10), 0x8c2e24, 0, 0.84, 0); // crimson alpine tunic
+pm(heroBody, new THREE.CylinderGeometry(0.32, 0.32, 0.08, 10), 0x3b2718, 0, 0.58, 0); // leather belt
+pm(heroBody, new THREE.BoxGeometry(0.42, 0.56, 0.07), 0xc9732a, 0, 0.92, -0.22); // cape
+const heroLegs = [-1, 1].map(s => {
+  const p = pv(heroBody, s * 0.11, 0.52, 0);
+  pm(p, new THREE.BoxGeometry(0.14, 0.52, 0.16), 0x3d3024, 0, -0.26, 0);
+  pm(p, new THREE.BoxGeometry(0.16, 0.12, 0.24), 0x22170e, 0, -0.47, 0.03);
+  return p;
+});
+const heroArms = [-1, 1].map(s => {
+  const p = pv(heroBody, s * 0.3, 1.12, 0);
+  pm(p, new THREE.BoxGeometry(0.11, 0.44, 0.12), 0x8c2e24, 0, -0.22, 0);
+  pm(p, new THREE.SphereGeometry(0.06, 8, 6), 0xefc39b, 0, -0.46, 0);
+  return p;
+});
+pm(heroBody, new THREE.SphereGeometry(0.2, 12, 10), 0xefc39b, 0, 1.38, 0);
+[-1, 1].forEach(s => pm(heroBody, new THREE.SphereGeometry(0.026, 6, 6), 0x111111, s * 0.07, 1.4, 0.17));
+pm(heroBody, new THREE.SphereGeometry(0.215, 10, 8, 0, 6.283, 0, 1.7), 0x3f2b1c, 0, 1.4, -0.01);
+const heroHat = pm(heroBody, new THREE.ConeGeometry(0.24, 0.28, 8), 0x2b3e2f, 0, 1.62, 0);
+pm(heroBody, new THREE.BoxGeometry(0.04, 0.22, 0.04), 0xe8b04a, 0.15, 1.68, 0).rotation.z = -0.35;
+const heroWeapon = pv(heroArms[1], 0, -0.46, 0.08);
+pm(heroWeapon, new THREE.BoxGeometry(0.05, 0.22, 0.05), 0x5c3c20, 0, 0.06, 0.12).rotation.x = 0.7;
+const heroBlade = pm(heroWeapon, new THREE.BoxGeometry(0.07, 0.78, 0.03), 0xd4dde6, 0, 0.42, 0.36);
+heroBlade.rotation.x = 0.7;
+heroBlade.material.metalness = 0.85; heroBlade.material.roughness = 0.22;
+const heroSlashArc = new THREE.Mesh(
+  new THREE.RingGeometry(0.85, 1.95, 16, 1, -1.0, 2.0),
+  new THREE.MeshBasicMaterial({ color: 0xffd670, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+);
+heroSlashArc.rotation.x = -Math.PI / 2;
+heroSlashArc.position.set(0, 0.95, 0.2);
+heroGroup.add(heroSlashArc);
+heroGroup.position.set(0, H(0, 1.2), 1.2);
+sc.add(heroGroup);
+
+const hero = {
+  x: 0, z: 1.2, yOff: 0, vy: 0, vx: 0, vz: 0,
+  hp: 100, maxHp: 100, stamina: 100,
+  grounded: true, facing: 0, swingT: 0, cd: 0, hurtT: 0, squash: 1
+};
+
+// Raiders Pool (3 Distinct Archetypes: Llop de Gel, Bandit de la Serra, Gòlem de Pedra)
+const MAX_RAIDERS = 6;
+const raiders = [];
+for (let i = 0; i < MAX_RAIDERS; i++) {
+  const g = new THREE.Group();
+  addShadowDisc(g, 0.55, 0.02);
+  // Wolf body (shown for "wolf")
+  const wolfParts = new THREE.Group();
+  box(0.92, 0.44, 0.36, 0x454952, 0, 0.52, 0, wolfParts);
+  box(0.36, 0.28, 0.28, 0x383b42, 0.54, 0.72, 0, wolfParts);
   [-1, 1].forEach(z => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd028 }));
-    eye.position.set(0.67, 0.77, z * 0.08); wg.add(eye);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd028 }));
+    eye.position.set(0.7, 0.77, z * 0.09); wolfParts.add(eye);
   });
-  [[-0.28, 0.12], [-0.28, -0.12], [0.28, 0.12], [0.28, -0.12]].forEach(([a, b]) => box(0.08, 0.34, 0.08, 0x2a2c32, a, 0.17, b, wg));
-  wg.visible = false;
-  wg.userData = { kind: "wolf", i };
-  sc.add(wg);
-  inter.push(wg);
-  wolves.push({ g: wg, active: false, hp: 1, x: -15, z: -12 });
+  [[-0.28, 0.12], [-0.28, -0.12], [0.28, 0.12], [0.28, -0.12]].forEach(([a, b]) => box(0.08, 0.34, 0.08, 0x2a2c32, a, 0.17, b, wolfParts));
+  g.add(wolfParts);
+
+  // Bandit body (ranged kiter)
+  const banditParts = new THREE.Group();
+  pm(banditParts, new THREE.CylinderGeometry(0.22, 0.29, 0.7, 8), 0x382b2e, 0, 0.82, 0);
+  pm(banditParts, new THREE.SphereGeometry(0.18, 10, 8), 0xd8b290, 0, 1.34, 0);
+  pm(banditParts, new THREE.ConeGeometry(0.22, 0.26, 7), 0x7d1e1e, 0, 1.54, 0);
+  pm(banditParts, new THREE.BoxGeometry(0.24, 0.08, 0.06), 0x1a1414, 0, 1.33, 0.16);
+  pm(banditParts, new THREE.TorusGeometry(0.34, 0.03, 6, 12, Math.PI), 0x5c3e24, 0.26, 1.0, 0.22).rotation.z = -Math.PI / 2;
+  banditParts.visible = false;
+  g.add(banditParts);
+
+  // Stone Golem / Brute (heavy charger)
+  const golemParts = new THREE.Group();
+  box(1.1, 1.25, 0.82, 0x35313a, 0, 1.05, 0, golemParts, true, { map: texStone, roughness: 0.92 });
+  box(0.55, 0.5, 0.52, 0x2b2730, 0, 1.9, 0.06, golemParts, true, { map: texStone });
+  [-1, 1].forEach(sx => {
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
+    core.position.set(sx * 0.13, 1.92, 0.33); golemParts.add(core);
+    box(0.28, 0.92, 0.28, 0x423d48, sx * 0.72, 1.05, 0.12, golemParts);
+    box(0.32, 0.45, 0.34, 0x25222a, sx * 0.34, 0.22, 0, golemParts);
+  });
+  const gemCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0xd9483b }));
+  gemCore.position.set(0, 1.15, 0.42); golemParts.add(gemCore);
+  golemParts.visible = false;
+  g.add(golemParts);
+
+  // HP bar billboard above enemy
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.11), new THREE.MeshBasicMaterial({ color: 0x160c0c, side: THREE.DoubleSide }));
+  hpBg.position.y = 2.45; g.add(hpBg);
+  const hpFg = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.075), new THREE.MeshBasicMaterial({ color: 0xff4d40, side: THREE.DoubleSide }));
+  hpFg.position.set(0, 2.45, 0.01); g.add(hpFg);
+
+  g.visible = false;
+  g.userData = { kind: "raider", i };
+  sc.add(g);
+  inter.push(g);
+  raiders.push({
+    g, wolfParts, banditParts, golemParts, hpFg,
+    active: false, type: "wolf", x: 0, z: 0, vx: 0, vz: 0,
+    hp: 30, maxHp: 30, flashT: 0, cd: 0, state: "chase", stateT: 0, aimX: 0, aimZ: 0
+  });
 }
 
-// Villagers
+// Keep `wolves` alias harmlessly empty-compatible for legacy references
+wolves.length = 0;
+
+// Pooled Projectiles (Watchtower Golden Arrows & Bandit Bolts)
+const MAX_PROJ = 18;
+const projPool = Array.from({ length: MAX_PROJ }, () => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.55), new THREE.MeshBasicMaterial({ color: 0xffd24d }));
+  m.visible = false;
+  m.userData = { active: false, fromEnemy: false, vx: 0, vy: 0, vz: 0, life: 0, dmg: 12 };
+  sc.add(m);
+  return m;
+});
+let projCur = 0;
+function spawnProj(x, y, z, tx, ty, tz, speed, fromEnemy, dmg) {
+  const m = projPool[projCur];
+  projCur = (projCur + 1) % MAX_PROJ;
+  const dx = tx - x, dy = ty - y, dz = tz - z, d = Math.max(0.01, Math.hypot(dx, dy, dz));
+  m.visible = true;
+  m.position.set(x, y, z);
+  m.lookAt(tx, ty, tz);
+  m.material.color.setHex(fromEnemy ? 0xff4d3b : 0xffd86b);
+  Object.assign(m.userData, { active: true, fromEnemy, vx: dx / d * speed, vy: dy / d * speed, vz: dz / d * speed, life: 1.8, dmg });
+}
+
+// Ground Telegraph Rings for Enemy Attacks
+const MAX_TELE = 6;
+const telePool = Array.from({ length: MAX_TELE }, () => {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.18, 0.95, 22),
+    new THREE.MeshBasicMaterial({ color: 0xff3b30, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.visible = false;
+  m.userData = { active: false, t: 0, dur: 1 };
+  sc.add(m);
+  return m;
+});
+let teleCur = 0;
+function spawnTelegraph(x, z, scale = 1.0, dur = 1.0) {
+  const m = telePool[teleCur];
+  teleCur = (teleCur + 1) % MAX_TELE;
+  m.visible = true;
+  m.position.set(x, H(x, z) + 0.06, z);
+  m.scale.setScalar(scale);
+  m.userData = { active: true, t: 0, dur };
+}
+
+// Villagers (supports 7 jobs including Guàrdia!)
 const people = [];
 const DR = [[-6.4, -0.6], [5.8, -2.7], [-1.2, -8.3]];
 const SC = [0xa23b2e, 0x2e5aa2, 0x3d7a3a, 0xb08a2e, 0x7a3d7a, 0x2e8a8a, 0x8a5a2e, 0x5a5a5a];
@@ -1226,9 +1626,7 @@ function emo(e) {
   t.encoding = THREE.sRGBEncoding;
   return t;
 }
-["🍽️", "🥶", "😞", "💬", "💀"].forEach(e => EM[e] = emo(e));
-const pm = (par, geo, col, x, y, z) => { const m = new THREE.Mesh(geo, M(col)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
-const pv = (par, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); par.add(q); return q; };
+["🍽️", "🥶", "😞", "💬", "💀", "⚔️"].forEach(e => EM[e] = emo(e));
 
 function addPerson(name, h, job, fem, trait, lk) {
   lk = lk || ((Math.random() * 1e6) | 0);
@@ -1256,8 +1654,8 @@ function addPerson(name, h, job, fem, trait, lk) {
   if (fm) pm(g, new THREE.SphereGeometry(0.09, 8, 8), hr, 0, 1.36, -0.17);
   else if (lk % 3 === 0) pm(g, new THREE.SphereGeometry(0.12, 8, 6), hr, 0, 1.19, 0.09).scale.set(1, 0.7, 0.7);
 
-  // Hats for jobs: 1 Pagès, 2 Llenyataire, 3 Pastor, 4 Miner, 5 Caçador
-  const hats = [null, pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0)];
+  // Hats: 1 Pagès, 2 Llenyataire, 3 Pastor, 4 Miner, 5 Caçador, 6 Guàrdia
+  const hats = [null, pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0), pv(g, 0, 0, 0)];
   pm(hats[1], new THREE.CylinderGeometry(0.36, 0.36, 0.03, 14), 0xd8b860, 0, 1.46, 0);
   pm(hats[1], new THREE.CylinderGeometry(0.16, 0.2, 0.12, 10), 0xd8b860, 0, 1.52, 0);
   pm(hats[2], new THREE.ConeGeometry(0.15, 0.32, 8), 0xb3261e, 0.04, 1.58, 0).rotation.z = 0.35;
@@ -1267,9 +1665,12 @@ function addPerson(name, h, job, fem, trait, lk) {
   pm(hats[4], new THREE.BoxGeometry(0.1, 0.08, 0.08), 0xffe484, 0, 1.5, 0.18);
   pm(hats[5], new THREE.CylinderGeometry(0.22, 0.26, 0.09, 12), 0x355c3c, 0, 1.47, 0);
   pm(hats[5], new THREE.BoxGeometry(0.04, 0.18, 0.04), 0xd9483b, 0.18, 1.56, 0).rotation.z = -0.3;
+  // Iron guard helmet + crest
+  pm(hats[6], new THREE.SphereGeometry(0.215, 10, 8, 0, 6.28, 0, 1.7), 0x8f98a6, 0, 1.35, 0);
+  pm(hats[6], new THREE.BoxGeometry(0.06, 0.14, 0.24), 0xc0392b, 0, 1.56, 0);
 
   // Tools for jobs
-  const tools = [null, pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08)];
+  const tools = [null, pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08), pv(arms[1], 0, -0.45, 0.08)];
   pm(tools[1], new THREE.BoxGeometry(0.03, 0.9, 0.03), 0x6a4a2c, 0, 0.2, 0.15).rotation.x = 0.5;
   pm(tools[1], new THREE.BoxGeometry(0.14, 0.04, 0.09), 0x8a8a8a, 0, -0.2, 0.38);
   pm(tools[2], new THREE.BoxGeometry(0.03, 0.75, 0.03), 0x6a4a2c, 0, 0.2, 0.12).rotation.x = 0.3;
@@ -1278,6 +1679,9 @@ function addPerson(name, h, job, fem, trait, lk) {
   pm(tools[4], new THREE.BoxGeometry(0.03, 0.8, 0.03), 0x6a4a2c, 0, 0.2, 0.12).rotation.x = 0.35;
   pm(tools[4], new THREE.BoxGeometry(0.22, 0.06, 0.06), 0x8b95a2, 0, 0.52, 0.24);
   pm(tools[5], new THREE.TorusGeometry(0.32, 0.025, 6, 12, Math.PI), 0x7c5832, 0, 0.25, 0.18).rotation.z = -Math.PI / 2;
+  // Guard halberd spear + shield
+  pm(tools[6], new THREE.BoxGeometry(0.04, 1.25, 0.04), 0x5d4026, 0, 0.35, 0.1);
+  pm(tools[6], new THREE.ConeGeometry(0.08, 0.26, 4), 0xc4cdd8, 0, 1.05, 0.1);
 
   const em = new THREE.Sprite(new THREE.SpriteMaterial({ map: EM["💬"], transparent: true, depthTest: false }));
   em.scale.set(0.55, 0.55, 1); em.position.y = 1.98; em.renderOrder = 10; em.visible = false; g.add(em);
@@ -1286,7 +1690,7 @@ function addPerson(name, h, job, fem, trait, lk) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.visible = false; g.add(ring);
 
   g.scale.setScalar(0.95);
-  g.position.set(DR[h][0], 0, DR[h][1]);
+  g.position.set(DR[h][0], H(DR[h][0], DR[h][1]), DR[h][1]);
   g.userData = { kind: "person", i: people.length };
   sc.add(g); inter.push(g);
 
@@ -1313,18 +1717,17 @@ function clearPeople() {
   people.length = 0;
 }
 
-// Altar de la Dama + Monolith on North Peak + Ravens
+// Altar de la Dama (on elevated knoll) + Monolith on North Peak + Ravens
 const AX = -8.5, AZ = -8.2, candles = [], ravens = [];
 const altar = new THREE.Group();
-altar.position.set(AX, 0, AZ);
+altar.position.set(AX, H(AX, AZ), AZ);
 altar.rotation.y = 0.5;
-box(2.35, 0.35, 1.65, 0x5a5650, 0, 0.18, 0, altar, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
+box(2.5, 0.85, 1.8, 0x5a5650, 0, -0.05, 0, altar, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
 box(1.7, 0.5, 1.1, 0x6e6a64, 0, 0.6, 0, altar, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
 box(1.9, 0.1, 1.3, 0x8a857c, 0, 0.9, 0, altar);
 box(0.7, 0.02, 0.5, 0x6a0f12, 0.1, 0.96, 0.1, altar);
-// Carved rune stone standing pillars framing the altar
 [[-1.5, -1.0], [1.5, -1.0], [-1.5, 1.0], [1.5, 1.0]].forEach(([px, pz], idx) => {
-  box(0.32, 1.45 + (idx < 2 ? 0.3 : 0), 0.28, 0x5e5a54, px, 0.72, pz, altar, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
+  box(0.32, 1.55 + (idx < 2 ? 0.3 : 0), 0.28, 0x5e5a54, px, 0.62, pz, altar, true, { map: texStone, bumpMap: bumpStone, bumpScale: 0.04 });
   box(0.16, 0.26, 0.06, 0x9b1d2c, px, 0.85, pz + 0.14, altar, false, { emissive: 0x5c0c16, emissiveIntensity: 0.7 });
 });
 [[-0.7, -0.4], [0.7, -0.4], [-0.7, 0.4], [0.7, 0.4]].forEach(([a, b]) => {
@@ -1348,6 +1751,7 @@ const altarL = new THREE.PointLight(0xff3a20, 0, 10);
 altarL.position.set(0, 1.6, 0.3); altar.add(altarL);
 altar.userData = { kind: "altar" };
 sc.add(altar); inter.push(altar);
+addBoxCol(AX, AZ, 1.3, 1.0, 0.5);
 
 // Monolith on the Northern Mountain Peak with orbiting crystal shards
 const monolith = new THREE.Group();
@@ -1488,18 +1892,40 @@ const IT = {
 };
 
 const FOOD = ["pastis", "guisat", "formatge", "pa", "carn", "ous", "llet", "maduixa", "bolets", "baies", "col", "carbassa", "patata", "pastanaga"];
-const JOBS = ["Lliure", "Pagès", "Llenyataire", "Pastor", "Miner", "Caçador"];
+const JOBS = ["Lliure", "Pagès", "Llenyataire", "Pastor", "Miner", "Caçador", "Guàrdia"];
 const BASE_HUD = ["patata", "pastanaga", "blat", "carbassa", "maduixa", "col", "ous", "llet", "llenya", "pedra", "ferro"];
 const RNIGHT = new THREE.Color(0x2a0508);
 const WISH = { formatge: "formatge 🧀", guisat: "un guisat 🍲", pa: "pa calent 🍞", pastis: "pastís 🥧", carn: "carn rostida 🥩", maduixa: "maduixes 🍓" };
 const BC = [12, 22, 18, 18, 25];
 
+// External Settlements for Overland Caravan Trade & Diplomacy
+const TOWNS = [
+  {
+    id: 0, name: "Vila del Sol", badge: "☀️ Vall Baixa",
+    desc: "Mercat càlid de valls fèrtils. Paga molt bé el formatge, la llana, les herbes i les plomes; ven gra i fruita barats.",
+    wants: { formatge: 1.55, llana: 1.45, herbes: 1.45, plomes: 1.4, carn: 1.3 },
+    sells: [{ k: "blat", p: 3 }, { k: "patata", p: 2 }, { k: "maduixa", p: 3 }, { k: "pa", p: 7 }]
+  },
+  {
+    id: 1, name: "Forja de Ferrocim", badge: "⚒️ Ciutadella Minera",
+    desc: "Bastió de ferrers al nord-est. Compra llenya, pedra, carn i guisats; ven ferro, eines i pedres de fil.",
+    wants: { llenya: 1.6, carn: 1.45, guisat: 1.4, pedra: 1.4, pa: 1.35 },
+    sells: [{ k: "ferro", p: 6 }, { k: "pedra", p: 2 }, { k: "remei", p: 16 }]
+  },
+  {
+    id: 2, name: "Monestir de Neu", badge: "🏔️ Abadia del Cim",
+    desc: "Abadia solitària entre glaceres. Valora els cristalls, espelmes rituals, mantes i elixirs alpins.",
+    wants: { cristall: 1.5, espelma: 1.55, manta: 1.5, remei: 1.45, pastis: 1.4 },
+    sells: [{ k: "herbes", p: 4 }, { k: "espelma", p: 8 }, { k: "cristall", p: 20 }]
+  }
+];
+
 const RECIPES = [
-  { id: "pa", n: "Pa de blat", e: "🍞", desc: "Alimenta molt i es ven bé.", req: { blat: 2, llenya: 1 }, out: { pa: 2 }, needWs: false },
+  { id: "pa", n: "Pa de blat", e: "🍞", desc: "Alimenta molt i es ven bé (+1 extra amb Molí).", req: { blat: 2, llenya: 1 }, out: { pa: 2 }, needWs: false },
   { id: "formatge", n: "Formatge curat", e: "🧀", desc: "El favorit dels veïns i traginers.", req: { llet: 3 }, out: { formatge: 1 }, needWs: false },
   { id: "guisat", n: "Guisat de muntanya", e: "🍲", desc: "Escalfa i apuja +8 l'ànim en menjar.", req: { patata: 1, pastanaga: 1, llenya: 1 }, out: { guisat: 1 }, needWs: false },
   { id: "brou", n: "Brou d'isard", e: "🍲", desc: "Brou energètic cuinat amb carn de cingle i bolets.", req: { carn: 1, bolets: 1, llenya: 1 }, out: { guisat: 2 }, needWs: false },
-  { id: "remei", n: "Elixir alpí", e: "🧪", desc: "Cura +45❤️ salut i +18 ànim a qualsevol veí.", req: { herbes: 2, baies: 1 }, out: { remei: 1 }, needWs: false },
+  { id: "remei", n: "Elixir alpí", e: "🧪", desc: "Cura +45❤️ salut (també cura el Batlle amb [Q]).", req: { herbes: 2, baies: 1 }, out: { remei: 1 }, needWs: false },
   { id: "pastis", n: "Pastís de carbassa", e: "🥧", desc: "Delícia festiva (+24🪙 / +16 ànim).", req: { carbassa: 1, ous: 1, blat: 1 }, out: { pastis: 1 }, needWs: true },
   { id: "manta", n: "Manta de llana", e: "🧣", desc: "Equipable a un veí contra el fred o vendible.", req: { llana: 2 }, out: { manta: 1 }, needWs: true },
   { id: "espelma", n: "Espelma ritual", e: "🕯️", desc: "Ofrena pacífica a l'Altar (+12 fervor).", req: { maduixa: 2, llenya: 1 }, out: { espelma: 1 }, needWs: false }
@@ -1512,15 +1938,19 @@ const BUILD = [
   { id: "goat", n: "Cabra", desc: "+1 llet cada matí", c: 18, w: 0, st: 0, ir: 0, can: () => S.gl.includes(0), do: () => { const i = S.gl.indexOf(0); S.gl[i] = 1; S.gm[i] = 75; } },
   { id: "sheepfold", n: "Pleta d'ovelles", desc: "Desbloqueja ovelles (llana i llet)", c: 35, w: 10, st: 4, ir: 0, can: () => !S.sheepfold, do: () => { S.sheepfold = true; S.sl[0] = 1; S.sm[0] = 80; } },
   { id: "sheep", n: "Ovella", desc: "+1 llana i llet cada dia", c: 22, w: 0, st: 0, ir: 0, can: () => S.sheepfold && S.sl.includes(0), do: () => { const i = S.sl.indexOf(0); S.sl[i] = 1; S.sm[i] = 75; } },
-  { id: "dog", n: "Gos Pastor (Brillant)", desc: "Espanta llops a la nit i alegra els veïns", c: 32, w: 0, st: 0, ir: 0, can: () => !S.dog, do: () => { S.dog = true; say("En Brillant ja vigila el corral! 🐕"); } },
+  { id: "dog", n: "Gos Pastor (Brillant)", desc: "Ataca llops i bandits i protegeix caravanes", c: 32, w: 0, st: 0, ir: 0, can: () => !S.dog, do: () => { S.dog = true; say("En Brillant ja patrulla Farmia! 🐕"); } },
+  { id: "ws", n: "Forn i Farga (Taller)", desc: "Desbloqueja pastissos, mantes i forja d'armes", c: 40, w: 10, st: 8, ir: 0, can: () => !S.ws, do: () => { S.ws = true; } },
+  { id: "sword", n: "Espasa d'Acer del Batlle", desc: "+12 dany d'atac [F] i +30❤️ màxims al Batlle", c: 38, w: 2, st: 0, ir: 4, can: () => S.swordLvl < 3, do: () => { S.swordLvl++; hero.maxHp = 100 + (S.swordLvl - 1) * 30; hero.hp = hero.maxHp; upgradeHeroWeapon(); } },
+  { id: "watchtower", n: "Torre de Guaita", desc: "Dispara fletxes automàticament contra invasors!", c: 46, w: 12, st: 10, ir: 2, can: () => !S.watchtower, do: () => { S.watchtower = true; } },
+  { id: "palisade", n: "Muralla i Empalissada", desc: "Tanca el pas nord i redueix la força dels atacs", c: 42, w: 14, st: 12, ir: 0, can: () => !S.palisade, do: () => { S.palisade = true; } },
+  { id: "mill", n: "Molí de Vent alpí", desc: "Accelera cultius +25% i +1 🍞 en fer pa", c: 50, w: 12, st: 10, ir: 2, can: () => !S.mill, do: () => { S.mill = true; } },
   { id: "fanals", n: "Fanals del Poble", desc: "Il·luminen els carrers de nit (+2 ànim diari)", c: 30, w: 6, st: 4, ir: 2, can: () => !S.lanterns, do: () => { S.lanterns = true; } },
-  { id: "ws", n: "Forn i Farga (Taller)", desc: "Desbloqueja pastissos, mantes i eines", c: 40, w: 10, st: 8, ir: 0, can: () => !S.ws, do: () => { S.ws = true; } },
   { id: "sinia", n: "Sínia de Reg al Pou", desc: "Rega tots els bancals cada matinada", c: 45, w: 12, st: 6, ir: 2, can: () => !S.sinia, do: () => { S.sinia = true; } },
   { id: "apotecari", n: "Refugi Apotecari i Graner", desc: "Conserva collites el doble i potencia l'Elixir", c: 48, w: 10, st: 10, ir: 2, can: () => !S.apothecary, do: () => { S.apothecary = true; } },
-  { id: "campanar", n: "Campanar del Poble", desc: "Previsió del temps i toc de campana (+ànim)", c: 60, w: 8, st: 16, ir: 4, can: () => !S.bell, do: () => { S.bell = true; } },
+  { id: "campanar", n: "Campanar del Poble", desc: "Previsió del temps i toc de sometent (+ànim)", c: 60, w: 8, st: 16, ir: 4, can: () => !S.bell, do: () => { S.bell = true; } },
   { id: "house3", n: "Construir Cal Ferrer", desc: "Nova casa (+4 habitants màxims)", c: 55, w: 16, st: 10, ir: 2, can: () => !S.h3, do: () => { S.h3 = true; } },
   { id: "hup", n: "Millorar cases (Nivell 2)", desc: "Teulades aïllades: molt menys fred a l'hivern", c: 40, w: 10, st: 12, ir: 0, can: () => S.hlvl < 2, do: () => { S.hlvl = 2; } },
-  { id: "tools", n: "Eines de Ferro (Nivell " + (1) + ")", desc: "+35% velocitat de treball dels veïns", c: 35, w: 4, st: 0, ir: 4, can: () => S.toolLvl < 3, do: () => { S.toolLvl++; } },
+  { id: "tools", n: "Eines de Ferro", desc: "+35% velocitat de treball dels veïns", c: 35, w: 4, st: 0, ir: 4, can: () => S.toolLvl < 3, do: () => { S.toolLvl++; } },
   { id: "fanal", n: "Fanal de la Vall", desc: "Gran far contra la foscor (Fita de victòria!)", c: 120, w: 20, st: 18, ir: 8, can: () => !S.fanal, do: () => { S.fanal = true; checkVictory("beacon"); } }
 ];
 
@@ -1531,14 +1961,14 @@ const GO = [
   ["Construir la Pleta d'Ovelles 🐑", () => S.sheepfold],
   ["Adoptar en Brillant 🐕", () => S.dog],
   ["Obrir el Taller i Forn 🔨", () => S.ws],
-  ["Instal·lar la Sínia de Reg 💧", () => S.sinia],
-  ["Obrir el Refugi Apotecari 🌿", () => S.apothecary],
+  ["Erigir la Torre de Guaita 🗼", () => S.watchtower],
+  ["Aixecar el Molí de Vent 🌬️", () => S.mill],
+  ["Rebutjar un atac d'enemics ⚔️", () => S.raidsWon > 0],
+  ["Enviar caravana exterior 🧭", () => S.caravansSent > 0],
   ["Aixecar el Campanar 🔔", () => S.bell],
   ["Primera caça al cingle 🦅", () => S.hunted > 0],
   ["Primer cristall de la mina 💎", () => S.minedCrystal > 0],
   ["Completar 3 encàrrecs 📜", () => S.ordersDone >= 3],
-  ["Fervor 60 a l'Altar 🕯️", () => S.faith >= 60],
-  ["Collir 100 verdures 🥕", () => S.harv >= 100],
   ["Sobreviure el primer hivern ❄️", () => S.day > 60],
   ["Erigir el Fanal de la Vall ✨", () => S.fanal]
 ];
@@ -1548,8 +1978,8 @@ const LINES = {
   Sensible: ["Els corbs no deixen de mirar-me…", "Odio la sang a l'altar. Però ningú m'escolta.", "Aquesta nit he sentit plorar el vent entre els pins."],
   Pràctic: ["Amb prou llenya i un bon graner no calen déus.", "Si fem números, l'hivern serà llarg però el passarem.", "Un bon formatge val més que mil pregàries."],
   Golafre: ["Un guisat calent i seré el veí més feliç.", "Tinc una gana que em faria menjar-me una carbassa sencera!", "Pa acabat de coure i carn al foc… això és vida."],
-  Valent: ["Que vinguin els llops. Aquí no ens fa por res.", "Aquesta muntanya és dura, però nosaltres més.", "Demà pico tanta pedra que omplirem la vagoneta."],
-  Artesà: ["Amb bon ferro i bona fusta podem aixecar una catedral.", "Un teler i un forn calent fan meravelles.", "Cada eina ben esmolada estalvia mig dia de feina."]
+  Valent: ["Que vinguin els bandits i els llops. Aquí no ens fa por res.", "Aquesta muntanya és dura, però nosaltres més.", "Amb una bona llança defensarem el coll nord."],
+  Artesà: ["Amb bon ferro i bona fusta podem aixecar una fortalesa.", "El molí de vent aprofita cada bufada de la serra.", "Cada eina ben esmolada estalvia mig dia de feina."]
 };
 
 const WP = [[0, -1.6], [-6, 10.4], [3, -1], [-9, -7], [6, 8.5], [-1, -4], [4.2, 11.4], [9.5, 2.5]];
@@ -1565,7 +1995,13 @@ const tempAt = h => BT[season()] + WT[S.wx] + 5 * Math.sin((h - 9) / 24 * 6.2832
 const nG = () => S.gl.reduce((a, b) => a + b, 0);
 const nH = () => S.hl.reduce((a, b) => a + b, 0);
 const nS = () => S.sl.reduce((a, b) => a + b, 0);
-const villageLvl = () => 1 + (S.coop ? 1 : 0) + (S.sheepfold ? 1 : 0) + (S.ws ? 1 : 0) + (S.sinia ? 1 : 0) + (S.lanterns ? 1 : 0) + (S.apothecary ? 1 : 0) + (S.bell ? 1 : 0) + (S.h3 ? 1 : 0) + (S.hlvl >= 2 ? 1 : 0) + (S.fanal ? 2 : 0);
+const villageLvl = () => 1 + (S.coop ? 1 : 0) + (S.sheepfold ? 1 : 0) + (S.ws ? 1 : 0) + (S.sinia ? 1 : 0) + (S.lanterns ? 1 : 0) + (S.apothecary ? 1 : 0) + (S.bell ? 1 : 0) + (S.h3 ? 1 : 0) + (S.hlvl >= 2 ? 1 : 0) + (S.mill ? 1 : 0) + (S.watchtower ? 1 : 0) + (S.palisade ? 1 : 0) + (S.fanal ? 2 : 0);
+
+function upgradeHeroWeapon() {
+  const cols = [0xd4dde6, 0x89c4f4, 0xffd25a];
+  heroBlade.material.color.setHex(cols[Math.min(2, (S.swordLvl || 1) - 1)]);
+  heroBlade.scale.y = 1 + ((S.swordLvl || 1) - 1) * 0.16;
+}
 
 // Projected 3D floating text popups
 const _proj = new THREE.Vector3();
@@ -1612,34 +2048,59 @@ function genOrder() {
   return { item: pick.item, qty: pick.qty, rew: pick.rew, fav: pick.fav, daysLeft: 4 + ((Math.random() * 3) | 0) };
 }
 
+function rollTradeMarket() {
+  const m = {};
+  TOWNS.forEach((tw, idx) => {
+    m[idx] = 0.85 + Math.random() * 0.35;
+  });
+  return m;
+}
+
+function townSellPrice(townIdx, itemKey) {
+  const base = IT[itemKey]?.[1] || 2;
+  const tw = TOWNS[townIdx];
+  const mult = (tw.wants[itemKey] || 0.92) * ((S.tradeMult && S.tradeMult[townIdx]) || 1.0) * (1 + ((S.tradeTrust[townIdx] || 1) - 1) * 0.08);
+  return Math.max(1, Math.round(base * mult));
+}
+
 function init() {
   S = {
-    day: 1, t: 0.36, coins: 30,
-    inv: { patata: 6, pastanaga: 4, blat: 3, carbassa: 0, maduixa: 0, col: 0, baies: 0, bolets: 0, herbes: 1, plomes: 0, ous: 0, llet: 2, llana: 0, llenya: 10, pedra: 2, ferro: 0, cristall: 0, carn: 0, pa: 1, guisat: 0, formatge: 0, pastis: 0, manta: 0, espelma: 0, remei: 0 },
+    day: 1, t: 0.36, coins: 35,
+    inv: { patata: 6, pastanaga: 4, blat: 3, carbassa: 0, maduixa: 0, col: 0, baies: 0, bolets: 0, herbes: 1, plomes: 0, ous: 0, llet: 2, llana: 0, llenya: 10, pedra: 4, ferro: 1, cristall: 0, carn: 0, pa: 1, guisat: 0, formatge: 0, pastis: 0, manta: 0, espelma: 0, remei: 1 },
     wx: 0, nextWx: pickWx(0), owned: 4, coop: false, sheepfold: false, dog: false, ws: false, sinia: false, lanterns: false, apothecary: false, bell: false, h3: false, hlvl: 1, toolLvl: 1, fanal: false,
+    mill: false, watchtower: false, palisade: false, swordLvl: 1,
     gl: [1, 1, 0, 0, 0], hl: [0, 0, 0, 0], sl: [0, 0, 0, 0],
     gm: [75, 75, 75, 75, 75], hm: [75, 75, 75, 75], sm: [75, 75, 75, 75],
     fire: [2, 2, 0], braziers: [0, 0], auto: true, af: true, seed: 1,
-    harv: 0, hunted: 0, minedCrystal: 0, ordersDone: 0, ach: {}, over: false, won: false, endless: false,
+    harv: 0, hunted: 0, minedCrystal: 0, ordersDone: 0, raidsWon: 0, caravansSent: 0,
+    ach: {}, over: false, won: false, endless: false,
     faith: 5, blessed: 0, frostMelt: 0, sac: 0, rm: 0, dbl: 0, pev: -1, sel: 0, hi: 0, bellRungDay: 0, dl: [],
+    selTown: 0, tradeTrust: [1, 1, 1], tradeMult: rollTradeMarket(),
+    caravan: { active: false, daysLeft: 0, town: 0, item: "formatge", qty: 2, escort: false, expected: 40 },
     orders: [genOrder(), genOrder()],
     plots: Array.from({ length: 8 }, () => ({ st: 0, g: 0, w: 1, c: 1, r: 0, by: -1 }))
   };
   clearPeople();
-  [["Joan", 0, 1, false, "Pràctic"], ["Roser", 0, 0, true, "Devot"], ["Miquel", 1, 2, false, "Valent"], ["Teresa", 1, 3, true, "Sensible"]].forEach(a => addPerson(...a));
+  [["Joan", 0, 1, false, "Pràctic"], ["Roser", 0, 0, true, "Devot"], ["Miquel", 1, 6, false, "Valent"], ["Teresa", 1, 3, true, "Sensible"]].forEach(a => addPerson(...a));
   trees.forEach(t => { t.cd = 0; t.by = -1; t.g.visible = true; });
   ores.forEach(o => { o.cd = 0; o.by = -1; o.g.visible = true; });
   forages.forEach(f => { f.cd = 0; f.g.visible = true; });
-  wolves.forEach(w => { w.active = false; w.g.visible = false; });
-  S.wx = 0; // Crisp sunlit alpine morning on Day 1
+  raiders.forEach(r => { r.active = false; r.g.visible = false; });
+  projPool.forEach(p => { p.visible = false; p.userData.active = false; });
+  telePool.forEach(t => { t.visible = false; t.userData.active = false; });
+  Object.assign(hero, { x: 0, z: 1.2, yOff: 0, vy: 0, vx: 0, vz: 0, hp: 100, maxHp: 100, stamina: 100, grounded: true, facing: 0, swingT: 0, cd: 0, hurtT: 0, squash: 1 });
+  heroGroup.position.set(hero.x, groundY(hero.x, hero.z), hero.z);
+  upgradeHeroWeapon();
+  S.wx = 0;
   paint(0);
   refresh();
 }
 
 const save = () => {
   try {
-    localStorage.setItem("farmia_v4", JSON.stringify({
+    localStorage.setItem("farmia_v5", JSON.stringify({
       S,
+      hero: { x: hero.x, z: hero.z, hp: hero.hp },
       pe: people.map(v => ({ name: v.name, h: v.h, hp: v.hp, job: v.job, alive: v.alive, fem: v.fem, lk: v.lk, trait: v.trait, mood: v.mood, faith: v.faith, sat: v.sat, wish: v.wish, xp: v.xp, lvl: v.lvl, blanket: v.blanket })),
       tr: trees.map(t => t.cd),
       or: ores.map(o => o.cd)
@@ -1649,17 +2110,25 @@ const save = () => {
 
 function load() {
   try {
-    const d = JSON.parse(localStorage.getItem("farmia_v4"));
+    const raw = localStorage.getItem("farmia_v5") || localStorage.getItem("farmia_v4");
+    const d = JSON.parse(raw);
     if (!d) return false;
     init();
     const defInv = { ...S.inv };
     Object.assign(S, d.S);
     S.inv = { ...defInv, ...(d.S.inv || {}) };
     if (S.nextWx == null) S.nextWx = pickWx(season());
+    if (!S.tradeTrust) S.tradeTrust = [1, 1, 1];
+    if (!S.tradeMult) S.tradeMult = rollTradeMarket();
+    if (!S.caravan) S.caravan = { active: false, daysLeft: 0, town: 0, item: "formatge", qty: 2, escort: false, expected: 40 };
+    if (S.swordLvl == null) S.swordLvl = 1;
+    hero.maxHp = 100 + (S.swordLvl - 1) * 30;
+    if (d.hero) { hero.x = d.hero.x || 0; hero.z = d.hero.z || 1.2; hero.hp = Math.min(hero.maxHp, d.hero.hp || hero.maxHp); }
+    upgradeHeroWeapon();
     S.plots.forEach(p => p.by = -1);
     clearPeople();
     d.pe.forEach(a => {
-      const v = addPerson(a.name, a.h, a.job, a.fem, a.trait, a.lk);
+      const v = addPerson(a.name, a.h, Math.min(JOBS.length - 1, a.job || 0), a.fem, a.trait, a.lk);
       Object.assign(v, { hp: a.hp, alive: a.alive, mood: a.mood, faith: a.faith, sat: a.sat, wish: a.wish, xp: a.xp || 0, lvl: a.lvl || 1, blanket: !!a.blanket });
       v.g.visible = a.alive;
     });
@@ -1693,6 +2162,21 @@ function sit(v) {
   return v.sat < 35 ? "Tinc gana…" : abric(v) < 35 ? "Tinc tant fred que no noto els dits." : v.mood < 30 ? "No sé si aguanto més aquí dalt." : v.wish ? "Si pogués tenir " + WISH[v.wish] + "…" : null;
 }
 
+function updateRaidBar() {
+  const bar = $("raid-bar");
+  const active = raiders.filter(r => r.active);
+  if (!started || active.length === 0) {
+    bar.classList.remove("on");
+    bar.innerHTML = "";
+    return;
+  }
+  bar.classList.add("on");
+  const names = active.map(r => r.type === "golem" ? "🗿 Gòlem" : r.type === "bandit" ? "🏹 Bandit" : "🐺 Llop").join(" · ");
+  bar.innerHTML = `<span><b>⚔️ Atac al poble (${active.length})</b> · ${names}</span>` +
+    `<span>Prem <b>[F]</b> o clica l'enemic per atacar</span>` +
+    `<button type="button" class="dng" data-a="rally">🛡️ Cridar sometent</button>`;
+}
+
 function hud() {
   const h = S.t * 24, moIdx = Math.floor((S.day - 1) / 5) % 12;
   const al = people.filter(v => v.alive).length;
@@ -1700,6 +2184,7 @@ function hud() {
     `<b>${(S.day - 1) % 5 + 1} ${MN[moIdx]}</b> · Any ${Math.floor((S.day - 1) / 60) + 1} · <span class="num">${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor(h % 1 * 60)).padStart(2, "0")}</span> · ${SEAS[season()]} · ${WX[S.wx]} <span class="num">${Math.round(tempAt(h))}°C</span> <small style="color:var(--mu)" title="Previsió per demà">(Demà ${WX[S.nextWx].slice(0, 2)})</small>`;
   const foodSum = FOOD.reduce((a, k) => a + S.inv[k], 0);
   $("hud-res").innerHTML =
+    `<span class="res-item" title="Salut del Batlle [Q per curar]">❤️<b>${Math.round(hero.hp)}</b>/${hero.maxHp}</span>` +
     `<span class="res-item" title="Nivell del Poble">🏘️Nv.${villageLvl()}</span>` +
     `<span class="res-item" title="Monedes">🪙<b>${S.coins}</b></span>` +
     `<span class="res-item" title="Menjar total">🍲${foodSum}</span>` +
@@ -1722,6 +2207,7 @@ function dock() {
     `<span class="sep"></span>` +
     `<button type="button" data-a="cam" title="Canviar càmera [C]">🎥 ${CAM_PRESETS[camPresetIdx].name}</button>` +
     `<button type="button" data-a="mk">🏪 Mercat</button>` +
+    `<button type="button" data-a="trade">🧭 Comerç</button>` +
     `<button type="button" data-a="ws">🔨 Taller</button>` +
     `<button type="button" data-a="vn">👥 Veïns</button>` +
     `<button type="button" data-a="ord">📜 Encàrrecs</button>` +
@@ -1740,9 +2226,13 @@ function refresh() {
   siniaWheel.visible = S.sinia;
   bellTower.visible = S.bell;
   apothecary.visible = S.apothecary;
+  windmill.visible = S.mill;
+  watchtower.visible = S.watchtower;
+  palisade.visible = S.palisade;
   streetLanterns.forEach(l => { l.g.visible = S.lanterns; });
   fanal.visible = S.fanal;
   dog.visible = S.dog;
+  caravanGroup.visible = !S.caravan.active;
 
   S.plots.forEach((p, i) => {
     const o = plots[i], cr = CR[p.c];
@@ -1770,6 +2260,7 @@ function refresh() {
 
   hud();
   dock();
+  updateRaidBar();
   modal();
 }
 
@@ -1805,19 +2296,60 @@ function modal() {
     } else {
       h += BUILD.map((b, i) => {
         if (!b.can()) return "";
-        const label = b.id === "tools" ? `Eines de Ferro (Nivell ${S.toolLvl + 1})` : b.n;
+        const label = b.id === "tools" ? `Eines de Ferro (Nivell ${S.toolLvl + 1})` : b.id === "sword" ? `Espasa d'Acer (Nivell ${S.swordLvl + 1})` : b.n;
         const costs = [`${b.c}🪙`, b.w ? `${b.w}🪵` : "", b.st ? `${b.st}🪨` : "", b.ir ? `${b.ir}⛓️` : ""].filter(Boolean).join(" · ");
         return `<div class="r"><span><b>${label}</b><br><small style="color:var(--mu)">${b.desc}</small></span><span><small class="num" style="margin-right:6px;color:var(--ac)">${costs}</small><button type="button" data-a="build" data-b="${i}">Fer</button></span></div>`;
       }).join("") || `<p style="color:var(--ok)">Has construït totes les millores del poble!</p>`;
     }
   }
+  else if (mt === "trade") {
+    const ti = S.selTown || 0, tw = TOWNS[ti];
+    h += `<h3>🧭 Comerç Exterior i Caravanes · 🪙 <span class="num">${S.coins}</span></h3>`;
+    h += `<p style="color:var(--mu)">Negocia directament amb les ciutats de la serralada o envia una caravana pel coll nord per multiplicar els beneficis.</p>`;
+    h += `<div class="tabs">` + TOWNS.map((t, idx) =>
+      `<button type="button" data-a="seltown" data-b="${idx}" class="${ti === idx ? "on" : ""}">${t.badge.split(" ")[0]} ${t.name}</button>`
+    ).join("") + `</div>`;
+    h += `<div class="town-card sel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${tw.name}</b><small style="color:var(--ac)">Confiança Nv.${S.tradeTrust[ti] || 1} · Índex dia ×${(S.tradeMult[ti] || 1).toFixed(2)}</small></div><small style="color:var(--mu);display:block;margin-top:4px">${tw.desc}</small></div>`;
+
+    if (S.caravan.active) {
+      const ctw = TOWNS[S.caravan.town];
+      h += `<div class="town-card" style="border-color:var(--ok)"><b>🐪 Caravana en ruta cap a ${ctw.name}</b><br><small style="color:var(--mu)">Mercaderia: ${S.caravan.qty} ${IT[S.caravan.item][0]} · Retorn previst en <b>${S.caravan.daysLeft} dies</b> (~${S.caravan.expected}🪙) ${S.caravan.escort ? "· 🛡️ Escortada" : "· ⚠️ Sense escorta"}</small></div>`;
+    } else {
+      const shipCands = Object.keys(tw.wants).filter(k => (S.inv[k] || 0) >= 2);
+      h += `<h4>Enviar Caravana d'Exportació (1 dia · +45% marge)</h4>`;
+      if (shipCands.length) {
+        h += shipCands.map(k => {
+          const qty = Math.min(4, S.inv[k]);
+          const est = Math.round(townSellPrice(ti, k) * qty * 1.45);
+          return `<div class="r"><span>${IT[k][0]} Enviar <b>${qty} ${IT[k][2]}</b> → ~<b class="num">${est}</b>🪙</span><span><button type="button" data-a="sendcaravan" data-b="${k}:${qty}:0">Sense escorta</button> <button type="button" class="pri" data-a="sendcaravan" data-b="${k}:${qty}:1">🛡️ Amb escorta (−4🪙)</button></span></div>`;
+        }).join("");
+      } else {
+        h += `<p style="color:var(--mu);font-size:12.5px">Acumula almenys 2 unitats d'un producte demandat (${Object.keys(tw.wants).map(k => IT[k][0]).join(" ")}) per carregar la caravana.</p>`;
+      }
+    }
+
+    h += `<h4>Exportar amb Traginers (Venda immediata)</h4>`;
+    const wantKeys = Object.keys(tw.wants);
+    const haveWants = wantKeys.filter(k => (S.inv[k] || 0) > 0);
+    h += haveWants.length
+      ? haveWants.map(k => {
+          const p = townSellPrice(ti, k);
+          return `<div class="r"><span>${IT[k][0]} <b>${IT[k][2]}</b> (×<span class="num">${S.inv[k]}</span>) · <b style="color:var(--ok)">${p}🪙</b>/u</span><button type="button" data-a="tradsell" data-b="${k}">Vendre 1</button></div>`;
+        }).join("")
+      : `<p style="color:var(--mu);font-size:12.5px">No tens cap producte especialitzat per a ${tw.name} ara mateix.</p>`;
+
+    h += `<h4>Importar de ${tw.name}</h4>` +
+      tw.sells.map(s => `<div class="r"><span>${IT[s.k][0]} <b>${IT[s.k][2]}</b> · <span class="num">${s.p}</span>🪙</span><button type="button" data-a="tradbuy" data-b="${s.k}:${s.p}" ${S.coins < s.p ? "disabled" : ""}>Comprar +1</button></div>`).join("");
+  }
   else if (mt === "ws") {
     h += `<h3>🔨 Taller i Forn ${S.ws ? "" : "<small style='color:var(--mu);font-weight:400'>(Cuina bàsica)</small>"}</h3>`;
-    if (!S.ws) h += `<p style="color:var(--mu)">Construeix el <b>Forn i Farga</b> al Mercat per desbloquejar pastissos, mantes i eines de ferro.</p>`;
+    if (!S.ws) h += `<p style="color:var(--mu)">Construeix el <b>Forn i Farga</b> al Mercat per desbloquejar pastissos, mantes i l'espasa d'acer.</p>`;
     h += RECIPES.map((rc, i) => {
       const locked = rc.needWs && !S.ws;
       const reqStr = Object.entries(rc.req).map(([k, q]) => `${q}${IT[k][0]}`).join(" + ");
-      const outStr = Object.entries(rc.out).map(([k, q]) => `${q}${IT[k][0]}`).join("");
+      const outObj = { ...rc.out };
+      if (rc.id === "pa" && S.mill) outObj.pa += 1;
+      const outStr = Object.entries(outObj).map(([k, q]) => `${q}${IT[k][0]}`).join("");
       return `<div class="r"><span>${rc.e} <b>${rc.n}</b> → ${outStr}<br><small style="color:var(--mu)">${rc.desc} (${reqStr})</small></span><button type="button" data-a="craft" data-b="${i}" ${locked ? "disabled" : ""}>${locked ? "Cal Taller" : "Elaborar"}</button></div>`;
     }).join("");
   }
@@ -1855,7 +2387,7 @@ function modal() {
         ["🌧️ Pluja beneïda", "Rega tots els bancals a l'instant"],
         ["🌾 Collita abundant", "+50% rendiment durant 5 dies"],
         ["🔥 Flama eterna", "6 dies de foc a totes les cases i fogueres"],
-        ["💞 Alè de vida", "+35 salut i +12 ànim a tothom"],
+        ["💞 Alè de vida", "+35 salut i +12 ànim a tothom i cura el Batlle"],
         ["☀️ Desglaç del cim", "Permet sembrar a l'hivern durant 4 dies"]
       ].map(([tit, desc], i) => `<div class="r"><span><b>${tit}</b><br><small style="color:var(--mu)">${desc}</small></span><button type="button" data-a="blss" data-b="${i}">${BC[i]}🕯️</button></div>`).join("");
     h += `<h4>Ofrenes pacífiques i Rituals</h4>` +
@@ -1887,9 +2419,19 @@ function modal() {
   }
   else if (mt === "bell") {
     const canRing = S.bellRungDay < S.day;
-    h += `<h3>🔔 Campanar de Farmia · Nv.${villageLvl()}</h3><p style="color:var(--mu)">Des de la torre de pedra vigiles les crestes i repiques per animar tot el poble.</p>`;
+    h += `<h3>🔔 Campanar de Farmia · Nv.${villageLvl()}</h3><p style="color:var(--mu)">Des de la torre de pedra vigiles les crestes i repiques per animar tot el poble o cridar a sometent.</p>`;
     h += `<div class="grid2"><div class="stat-box"><small>Avui</small><strong>${WX[S.wx]}</strong></div><div class="stat-box"><small>Previsió de demà</small><strong>${WX[S.nextWx]}</strong></div></div>`;
     h += `<div class="r" style="margin-top:10px"><span>Toc de campana (+4 ànim a tothom, 1×/dia)</span><button type="button" class="pri" data-a="ringbell" ${canRing ? "" : "disabled"}>${canRing ? "🔔 Repicar campana" : "Ja tocada avui"}</button></div>`;
+  }
+  else if (mt === "windmill") {
+    h += `<h3>🌬️ Molí de Vent alpí</h3><p style="color:var(--mu)">Les aspes del cim molen el gra amb força: afegeix +1 🍞 extra en fornejar pa i accelera els bancals +25%.</p>`;
+    h += `<div class="r"><span>🍞 Moldre i fornejar Pa (2🌾 + 1🪵 → 3🍞)</span><button type="button" class="pri" data-a="craft" data-b="0">Fornejar 3🍞</button></div>`;
+  }
+  else if (mt === "watchtower") {
+    const guards = people.filter(v => v.alive && v.job === 6).length;
+    h += `<h3>🗼 Torre de Guaita i Defensa</h3><p style="color:var(--mu)">Vigila els passos de muntanya. Dispara fletxes automàticament als enemics propers.</p>`;
+    h += `<div class="grid2"><div class="stat-box"><small>Guàrdies actius</small><strong>${guards}</strong></div><div class="stat-box"><small>Atacs rebutjats</small><strong>${S.raidsWon}</strong></div></div>`;
+    h += `<div class="r" style="margin-top:10px"><span>Entrenament i defensa immediata</span><button type="button" class="dng" data-a="testraid">⚔️ Repel·lir incursió ara</button></div>`;
   }
   else if (mt === "apothecary") {
     const hurt = people.map((v, idx) => v.alive && v.hp < 100 ? { v, idx } : null).filter(Boolean);
@@ -1918,12 +2460,14 @@ function modal() {
   }
   else if (mt === "op") {
     const t = (b, l, v) => `<div class="r"><span>${l}</span><button type="button" data-a="tg" data-b="${b}" class="${v ? "on" : ""}">${v ? "Sí" : "No"}</button></div>`;
-    h += `<h3>⚙️ Opcions</h3>` +
+    h += `<h3>⚙️ Opcions i Eines</h3>` +
       t("auto", "Pagesos sembren automàticament", S.auto) +
       t("af", "Foc automàtic a les llars (gasta llenya)", S.af) +
       t("sh", "Ombres en temps real", sun.castShadow) +
       t("rot", "Càmera giratòria", ctl.autoRotate) +
       `<div class="r"><span>So i efectes</span><button type="button" data-a="mute" class="${!sfx.muted ? "on" : ""}">${sfx.muted ? "Silenciat" : "Activat"}</button></div>` +
+      `<div class="r"><span>Defensa de la Vall</span><button type="button" class="dng" data-a="testraid">⚔️ Llançar atac d'entrenament</button></div>` +
+      `<div class="r"><span>Descarregar joc en 1 sol HTML</span><button type="button" class="pri" data-a="dlhtml">📥 Descarregar farmia.html</button></div>` +
       `<div class="r"><span>Partida</span><span><button type="button" data-a="save">Desar</button> <button type="button" class="dng" data-a="new">Nova</button></span></div>`;
   }
   m.innerHTML = h;
@@ -1992,10 +2536,10 @@ function jobStep(v, i, q) {
     }
     if (k < 0) return [-6, 10.6];
     const x = PP[k][0], z = PP[k][1] + 1.85;
-    if (Math.hypot(q.x - x, q.z - z) < 0.85) {
+    if (Math.hypot(q.x - x, q.z - z) < 0.95) {
       const p = S.plots[k];
       if (p.st === 2) harvest(k, 0);
-      else if (p.st === 1) { p.w = 2; spawnBurst(PP[k][0], 0.5, PP[k][1], 0x5dade2, 6, 2.2); }
+      else if (p.st === 1) { p.w = 2; spawnBurst(PP[k][0], groundY(PP[k][0], PP[k][1]) + 0.5, PP[k][1], 0x5dade2, 6, 2.2); }
       else sow(k, S.seed);
       gainXp(v);
       p.by = -1; v.task = -1; v.w = 0.7 / spdMult;
@@ -2017,11 +2561,11 @@ function jobStep(v, i, q) {
     }
     if (t < 0) return [-9, -7];
     const r = trees[t].g.position;
-    if (Math.hypot(q.x - r.x, q.z - r.z) < 2.1) {
+    if (Math.hypot(q.x - r.x, q.z - r.z) < 2.2) {
       trees[t].g.visible = false; trees[t].cd = 7; trees[t].by = -1;
       S.inv.llenya += 3;
-      spawnBurst(r.x, 1.2, r.z, 0x8d6338, 10, 3.5);
-      floatAt(r.x, 2.1, r.z, "+3 🪵", "#e8c488");
+      spawnBurst(r.x, r.y + 1.2, r.z, 0x8d6338, 10, 3.5);
+      floatAt(r.x, r.y + 2.1, r.z, "+3 🪵", "#e8c488");
       gainXp(v);
       v.tree = -1; v.w = 1.4 / spdMult;
       refresh();
@@ -2046,12 +2590,12 @@ function jobStep(v, i, q) {
     }
     if (o < 0) return [13.2, -1.2];
     const r = ores[o].g.position;
-    if (Math.hypot(q.x - r.x, q.z - r.z) < 1.8) {
+    if (Math.hypot(q.x - r.x, q.z - r.z) < 1.95) {
       ores[o].g.visible = false; ores[o].cd = 6; ores[o].by = -1;
       S.inv.pedra += 2; S.inv.ferro += 1;
-      if (ores[o].crystal) { S.inv.cristall++; S.minedCrystal++; floatAt(r.x, 1.8, r.z, "+1 💎", "#d896ff"); }
-      else floatAt(r.x, 1.6, r.z, "+2🪨 +1⛓️", "#cfd8e3");
-      spawnBurst(r.x, 0.9, r.z, 0x9aa4b2, 9, 3.0);
+      if (ores[o].crystal) { S.inv.cristall++; S.minedCrystal++; floatAt(r.x, r.y + 1.8, r.z, "+1 💎", "#d896ff"); }
+      else floatAt(r.x, r.y + 1.6, r.z, "+2🪨 +1⛓️", "#cfd8e3");
+      spawnBurst(r.x, r.y + 0.9, r.z, 0x9aa4b2, 9, 3.0);
       gainXp(v);
       v.ore = -1; v.w = 1.6 / spdMult;
       refresh();
@@ -2060,18 +2604,37 @@ function jobStep(v, i, q) {
   }
   if (v.job === 5) {
     const px = 4.2, pz = 12.2;
-    if (Math.hypot(q.x - px, q.z - pz) < 1.1) {
+    if (Math.hypot(q.x - px, q.z - pz) < 1.2) {
       const herb = Math.random() < 0.55;
       S.inv.carn += 1;
       if (herb) S.inv.herbes += 1; else S.inv.plomes += 1;
       S.hunted++;
-      spawnBurst(px, 1.1, pz + 1.5, 0x7bc96f, 8, 2.5);
-      floatAt(px, 1.8, pz + 1.5, herb ? "+1 🥩 +1 🌿" : "+1 🥩 +1 🪶", "#a9e34b");
+      spawnBurst(px, groundY(px, pz) + 1.1, pz + 1.5, 0x7bc96f, 8, 2.5);
+      floatAt(px, groundY(px, pz) + 1.8, pz + 1.5, herb ? "+1 🥩 +1 🌿" : "+1 🥩 +1 🪶", "#a9e34b");
       gainXp(v);
       v.w = 7.0 / spdMult;
       refresh();
     }
     return [px, pz];
+  }
+  if (v.job === 6) {
+    let target = null, bd = 1e9;
+    raiders.forEach(r => {
+      if (!r.active) return;
+      const d = Math.hypot(r.x - q.x, r.z - q.z);
+      if (d < bd) { bd = d; target = r; }
+    });
+    if (target) {
+      if (bd < 1.95) {
+        const dmg = 14 + (S.toolLvl - 1) * 4 + (v.lvl - 1) * 3;
+        damageRaider(target, dmg, (target.x - q.x) / Math.max(0.1, bd), (target.z - q.z) / Math.max(0.1, bd));
+        gainXp(v);
+        v.w = 0.78 / spdMult;
+      }
+      return [target.x, target.z];
+    }
+    const patrol = [[-2.4, -9.8], [5.2, -8.5], [0, -4.6], [7.2, -2.5]];
+    return patrol[(Math.floor(clk * 0.14) + i) % patrol.length];
   }
   return null;
 }
@@ -2085,14 +2648,14 @@ function sac(t, i, toAltar) {
   if (toAltar) {
     S.faith = Math.min(100, S.faith + (isG ? 15 : isH ? 8 : 16) * m);
     S.inv.carn++;
-    spawnBurst(AX, 1.2, AZ, 0x9a1218, 18, 4.0);
+    spawnBurst(AX, H(AX, AZ) + 1.2, AZ, 0x9a1218, 18, 4.0);
     sfx.altar();
     people.forEach(v => { if (v.alive) mo(v, v.trait === "Devot" ? 8 : v.trait === "Sensible" ? -12 : -2); });
     say(nm + " ha estat oferta a la Dama. L'altar beu en silenci.");
   } else {
     S.inv.carn += isG ? 4 : isH ? 2 : 4;
     if (!isG && !isH) S.inv.llana += 2;
-    spawnBurst(5, 1.0, 6.5, 0x9a1218, 12, 3.2);
+    spawnBurst(5, groundY(5, 6.5) + 1.0, 6.5, 0x9a1218, 12, 3.2);
     people.forEach(v => { if (v.alive && v.trait === "Sensible") mo(v, -4); });
     say(nm + " ha acabat a la taula.");
   }
@@ -2105,15 +2668,15 @@ function anAct(t, i, k) {
   if (k === "p") {
     Mo[i] = Math.min(100, Mo[i] + 12);
     sfx.goat();
-    spawnBurst(obj.x, 1.2, obj.z, 0xff85a1, 6, 2.0, 0.9, 2.0);
-    floatAt(obj.x, 1.5, obj.z, "♥ +12", "#ff9ebb");
+    spawnBurst(obj.x, obj.y + 1.2, obj.z, 0xff85a1, 6, 2.0, 0.9, 2.0);
+    floatAt(obj.x, obj.y + 1.5, obj.z, "♥ +12", "#ff9ebb");
     say(nm + (t === "g" ? " bela de gust." : t === "h" ? " cloqueja contenta." : " s'arronsa feliç."));
   } else if (k === "f") {
     if (S.inv.blat > 0) S.inv.blat--;
     else if (S.inv.patata > 0) S.inv.patata--;
     else return say("No tens pinso (blat o patata).");
     Mo[i] = Math.min(100, Mo[i] + 16);
-    floatAt(obj.x, 1.5, obj.z, "🌾 +16", "#a9e34b");
+    floatAt(obj.x, obj.y + 1.5, obj.z, "🌾 +16", "#a9e34b");
     say(nm + " menja amb ganes.");
   } else sac(t, i, k === "s");
 }
@@ -2168,20 +2731,22 @@ const EV = [
     ]
   },
   {
-    t: "🐺 Ulls a la nit", x: "Han vist una llopada rondant entre els pins.",
-    ok: () => season() >= 2 && S.gl.includes(1),
+    t: "🐺 Ulls a la nit", x: "Una banda d'exploradors i llops s'acosta pel coll nord.",
+    ok: () => season() >= 2 || S.day >= 5,
     ch: [
       ["Encendre fogueres (−2 llenya)", () => {
-        if (S.inv.llenya < 2) return "No tens llenya. Els llops s'emporten una cabra.";
+        if (S.inv.llenya < 2) return "No tens llenya! Els atacants penetren al poble!";
         S.inv.llenya -= 2; S.braziers = [2, 2]; sfx.fire();
         return "Les flames mantenen les bèsties lluny del corral.";
       }],
-      ["Deixar fer a en Brillant", () => {
-        if (!S.dog) return "No tens gos pastor! Els llops s'emporten una cabra.";
-        sfx.dog(); return "En Brillant borda amb fúria i fa fugir els llops!";
+      ["Cridar sometent i combatre!", () => {
+        spawnRaid(2, true, S.day >= 8);
+        return "Agafa l'espasa [F]! Els atacants han entrat pel coll!";
       }],
       ["Llençar-los una cabra", () => {
-        const i = S.gl.indexOf(1); S.gl[i] = 0;
+        const i = S.gl.indexOf(1);
+        if (i < 0) { spawnRaid(1, false, false); return "No tens cabres i ataquen igualment!"; }
+        S.gl[i] = 0;
         people.forEach(v => mo(v, v.trait === "Sensible" ? -8 : -2));
         return "Els udols s'allunyen. El corral queda més silenciós.";
       }]
@@ -2219,6 +2784,20 @@ const EV = [
   }
 ];
 
+function triggerGameOver(title, desc) {
+  S.over = true; paused = true;
+  document.body.dataset.state = "gameover";
+  $("end-title").textContent = title;
+  $("end-desc").textContent = desc;
+  $("end-stats").innerHTML =
+    `<div class="stat-box"><small>Dies aguantats</small><strong>${Math.max(1, S.day - 1)}</strong></div>` +
+    `<div class="stat-box"><small>Atacs vençuts</small><strong>${S.raidsWon}</strong></div>` +
+    `<div class="stat-box"><small>Collites</small><strong>${S.harv}</strong></div>` +
+    `<div class="stat-box"><small>Monedes</small><strong>${S.coins}</strong></div>`;
+  $("end-continue").style.display = "none";
+  $("end-ov").style.display = "flex";
+}
+
 function checkVictory(reason) {
   if (S.won || S.endless) return;
   S.won = true; S.over = true; paused = true;
@@ -2231,13 +2810,199 @@ function checkVictory(reason) {
   $("end-stats").innerHTML =
     `<div class="stat-box"><small>Dies resistits</small><strong>${S.day}</strong></div>` +
     `<div class="stat-box"><small>Veïns vius</small><strong>${people.filter(v => v.alive).length}</strong></div>` +
-    `<div class="stat-box"><small>Collites fetes</small><strong>${S.harv}</strong></div>` +
+    `<div class="stat-box"><small>Atacs vençuts</small><strong>${S.raidsWon}</strong></div>` +
     `<div class="stat-box"><small>Monedes</small><strong>${S.coins}</strong></div>`;
   $("end-continue").style.display = "inline-flex";
   $("end-ov").style.display = "flex";
 }
 
+function spawnRaid(count = 2, allowBandit = true, allowGolem = false) {
+  const spawns = [[-14.8, -10.5], [13.5, -10.2], [-13.5, 5.8], [13.2, 8.2], [-3.5, -14.2], [6.5, -13.5]];
+  let spawned = 0;
+  const hpMult = S.palisade ? 0.78 : 1.0;
+  for (let idx = 0; idx < MAX_RAIDERS && spawned < count; idx++) {
+    const r = raiders[idx];
+    if (r.active) continue;
+    let type = "wolf";
+    if (allowGolem && spawned === count - 1 && count >= 2) type = "golem";
+    else if (allowBandit && spawned % 2 === 1) type = "bandit";
+    const spPt = spawns[(spawned + ((Math.random() * spawns.length) | 0)) % spawns.length];
+    r.active = true;
+    r.type = type;
+    r.x = spPt[0];
+    r.z = spPt[1];
+    r.vx = 0;
+    r.vz = 0;
+    r.maxHp = Math.round((type === "golem" ? 84 : type === "bandit" ? 42 : 28) * hpMult);
+    r.hp = r.maxHp;
+    r.flashT = 0;
+    r.cd = 0.6 + spawned * 0.25;
+    r.state = "chase";
+    r.stateT = 0;
+    r.aimX = hero.x;
+    r.aimZ = hero.z;
+    r.wolfParts.visible = type === "wolf";
+    r.banditParts.visible = type === "bandit";
+    r.golemParts.visible = type === "golem";
+    r.hpFg.scale.x = 1;
+    r.hpFg.position.x = 0;
+    r.g.position.set(r.x, groundY(r.x, r.z), r.z);
+    r.g.visible = true;
+    spawned++;
+  }
+  if (spawned > 0) {
+    sfx.horn();
+    say(`⚔️ Alerta al poble! ${spawned} enemics s'acosten des de les crestes!`);
+    updateRaidBar();
+  }
+}
+
+function damageRaider(r, dmg, kx = 0, kz = 0) {
+  if (!r || !r.active) return;
+  r.hp -= dmg;
+  r.flashT = 0.09;
+  r.vx += kx * 5.2;
+  r.vz += kz * 5.2;
+  const ry = groundY(r.x, r.z);
+  sfx.hit();
+  hitstopT = 0.036;
+  camShake = Math.min(1, camShake + 0.34);
+  spawnBurst(r.x, ry + 1.0, r.z, r.type === "golem" ? 0x9aa4b2 : 0xd9483b, 10, 3.6);
+  floatAt(r.x, ry + 2.0, r.z, `-${dmg}`, "#ff8787");
+  if (r.hp <= 0) {
+    r.active = false;
+    r.g.visible = false;
+    spawnBurst(r.x, ry + 1.0, r.z, 0xffd269, 16, 4.2);
+    if (r.type === "golem") {
+      S.coins += 22; S.inv.pedra += 2; S.inv.ferro += 2;
+      floatAt(r.x, ry + 2.3, r.z, "+22🪙 +2🪨 +2⛓️", "#ffd43b");
+    } else if (r.type === "bandit") {
+      S.coins += 14; S.inv.ferro += 1;
+      floatAt(r.x, ry + 2.3, r.z, "+14🪙 +1⛓️", "#ffd43b");
+    } else {
+      S.coins += 7; S.inv.carn += 1;
+      floatAt(r.x, ry + 2.3, r.z, "+7🪙 +1🥩", "#ffd43b");
+    }
+    if (raiders.every(x => !x.active)) {
+      S.raidsWon++;
+      sfx.ach();
+      people.forEach(v => { if (v.alive) mo(v, 5); });
+      say("🛡️ Atac rebutjat! Els defensors de Farmia celebren la victòria.");
+    }
+    updateRaidBar();
+    refresh();
+  } else {
+    const pct = Math.max(0.01, r.hp / r.maxHp);
+    r.hpFg.scale.x = pct;
+    r.hpFg.position.x = -(1 - pct) * 0.43;
+  }
+}
+
+function damageHero(dmg) {
+  if (!started || S.over || hero.hurtT > 0) return;
+  hero.hp = Math.max(0, hero.hp - dmg);
+  hero.hurtT = 0.48;
+  camShake = Math.min(1, camShake + 0.52);
+  hitstopT = 0.04;
+  sfx.hit();
+  const hy = groundY(hero.x, hero.z);
+  spawnBurst(hero.x, hy + 1.1, hero.z, 0xd9483b, 9, 3.2);
+  floatAt(hero.x, hy + 1.9, hero.z, `-${dmg}❤️`, "#ff6b6b");
+  hud();
+  if (hero.hp <= 0) {
+    triggerGameOver("El Batlle ha caigut", "Les ferides han pogut amb tu en plena defensa de Farmia.");
+  }
+}
+
+function heroAttack() {
+  if (!started || paused || S.over || hero.cd > 0) return;
+  hero.cd = 0.34;
+  hero.swingT = 0.24;
+  sfx.slash();
+  const fwdX = Math.sin(hero.facing), fwdZ = Math.cos(hero.facing);
+  const dmg = 16 + ((S.swordLvl || 1) - 1) * 12;
+  let hits = 0;
+  raiders.forEach(r => {
+    if (!r.active) return;
+    const dx = r.x - hero.x, dz = r.z - hero.z, d = Math.hypot(dx, dz);
+    if (d <= 3.1 && (d <= 1.5 || (dx / d) * fwdX + (dz / d) * fwdZ >= -0.25)) {
+      damageRaider(r, dmg, dx / Math.max(0.1, d), dz / Math.max(0.1, d));
+      hits++;
+    }
+  });
+  if (!hits) {
+    spawnBurst(hero.x + fwdX * 1.1, groundY(hero.x, hero.z) + 0.9, hero.z + fwdZ * 1.1, 0xffd670, 4, 2.0, 0.35, 3);
+  }
+}
+
+function heroQuickHeal() {
+  if (!started || paused || S.over) return;
+  if (hero.hp >= hero.maxHp) return say("Ja tens tota la salut al màxim!");
+  if (S.inv.remei > 0) {
+    S.inv.remei--;
+    const amt = S.apothecary ? 60 : 45;
+    hero.hp = Math.min(hero.maxHp, hero.hp + amt);
+    sfx.harvest();
+    floatAt(hero.x, groundY(hero.x, hero.z) + 1.9, hero.z, `+${amt}❤️ 🧪`, "#6cc476");
+    say(`Has begut un Elixir alpí (+${amt}❤️).`);
+    refresh();
+    return;
+  }
+  const fk = FOOD.find(k => S.inv[k] > 0);
+  if (!fk) return say("No tens elixirs ni menjar per curar-te!");
+  S.inv[fk]--;
+  const amt = fk === "pastis" ? 28 : fk === "guisat" || fk === "pa" ? 20 : 14;
+  hero.hp = Math.min(hero.maxHp, hero.hp + amt);
+  sfx.harvest();
+  floatAt(hero.x, groundY(hero.x, hero.z) + 1.9, hero.z, `+${amt}❤️ ${IT[fk][0]}`, "#6cc476");
+  say(`Has recuperat +${amt}❤️ amb ${IT[fk][2]}.`);
+  refresh();
+}
+
+function rallyMilitia() {
+  sfx.horn();
+  const hasGuard = people.some(v => v.alive && v.job === 6);
+  if (!hasGuard) {
+    const cand = people.find(v => v.alive && v.trait === "Valent") || people.find(v => v.alive && v.job === 0) || people.find(v => v.alive);
+    if (cand) {
+      cand.job = 6; cand.task = -1; cand.tree = -1; cand.ore = -1;
+      setLook(cand);
+      say(`🛡️ ${cand.name} agafa l'alabarda de Guàrdia per defensar Farmia!`);
+    }
+  } else {
+    say("🛡️ Els guàrdies i en Brillant carreguen contra els invasors!");
+  }
+  people.forEach(v => { if (v.alive && v.job === 6) v.w = 0; });
+  refresh();
+}
+
+function downloadStandaloneHtml() {
+  const triggerDl = htmlText => {
+    const cleaned = htmlText.replace(/<script[^>]*@vite\/client[^>]*><\/script>\s*/gi, "");
+    const blob = new Blob([cleaned], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "farmia.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    sfx.ui();
+    say("📥 S'ha descarregat farmia.html (1 sol fitxer autònom)!");
+  };
+  fetch(window.location.href).then(r => {
+    if (!r.ok) throw new Error("fetch");
+    return r.text();
+  }).then(triggerDl).catch(() => {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('script[src*="@vite"]').forEach(el => el.remove());
+    triggerDl("<!DOCTYPE html>\n" + clone.outerHTML);
+  });
+}
+
 function pUpdate(g, h) {
+  const raidActive = raiders.some(r => r.active);
   const night = h >= 21.5 || h < 5.8, lunch = h >= 12 && h < 13.2, work = h >= 6.4 && h < 19.2 && !lunch, eveningFire = h >= 19.2 && h < 21.3;
   people.forEach((v, i) => {
     if (!v.alive) return;
@@ -2246,35 +3011,52 @@ function pUpdate(g, h) {
     if (g) v.sat = Math.max(0, v.sat - g / 85 * 52);
     if (h >= 12.5 && !night && v.ate < S.day) { v.ate = S.day; eat(v); }
     let tx, tz;
-    if (night || lunch) {
+    if (v.job === 6 && raidActive) {
+      if (!v.g.visible) { v.g.visible = true; q.set(DR[v.h][0], groundY(DR[v.h][0], DR[v.h][1]), DR[v.h][1]); }
+      if (v.w > 0) { v.w -= g; anim(v, 0, true); return; }
+      const t = jobStep(v, i, q);
+      tx = t ? t[0] : 0; tz = t ? t[1] : -2;
+    } else if (night || lunch) {
       tx = DR[v.h][0]; tz = DR[v.h][1];
-      if (night && Math.hypot(q.x - tx, q.z - tz) < 0.85) v.g.visible = false;
+      if (night && Math.hypot(q.x - tx, q.z - tz) < 0.95) v.g.visible = false;
     } else {
-      if (!v.g.visible) { v.g.visible = true; q.set(DR[v.h][0], 0, DR[v.h][1]); }
-      if (v.w > 0) { v.w -= g; anim(v, 0, work && [1, 2, 4].includes(v.job)); return; }
-      const t = work ? jobStep(v, i, q) : null;
-      if (t) { tx = t[0]; tz = t[1]; }
-      else if (eveningFire) {
-        const ang = i * 1.45 + 0.3;
-        tx = Math.cos(ang) * 2.1; tz = -2.0 + Math.sin(ang) * 2.1;
+      if (!v.g.visible) { v.g.visible = true; q.set(DR[v.h][0], groundY(DR[v.h][0], DR[v.h][1]), DR[v.h][1]); }
+      if (v.w > 0) { v.w -= g; anim(v, 0, work && [1, 2, 4, 6].includes(v.job)); return; }
+      let nearDanger = null;
+      if (raidActive && v.job !== 6) {
+        nearDanger = raiders.find(r => r.active && Math.hypot(r.x - q.x, r.z - q.z) < 6.0);
+      }
+      if (nearDanger) {
+        tx = DR[v.h][0]; tz = DR[v.h][1];
       } else {
-        if (!v.wx || Math.hypot(q.x - v.wx, q.z - v.wz) < 0.4) {
-          const w = WP[(Math.random() * WP.length) | 0];
-          v.wx = w[0] + (Math.random() - 0.5) * 1.6;
-          v.wz = w[1] + (Math.random() - 0.5) * 1.6;
-          v.w = 1 + Math.random() * 3;
+        const t = work ? jobStep(v, i, q) : null;
+        if (t) { tx = t[0]; tz = t[1]; }
+        else if (eveningFire) {
+          const ang = i * 1.45 + 0.3;
+          tx = Math.cos(ang) * 2.1; tz = -2.0 + Math.sin(ang) * 2.1;
+        } else {
+          if (!v.wx || Math.hypot(q.x - v.wx, q.z - v.wz) < 0.45) {
+            const w = WP[(Math.random() * WP.length) | 0];
+            v.wx = w[0] + (Math.random() - 0.5) * 1.6;
+            v.wz = w[1] + (Math.random() - 0.5) * 1.6;
+            v.w = 1 + Math.random() * 3;
+          }
+          tx = v.wx; tz = v.wz;
         }
-        tx = v.wx; tz = v.wz;
       }
     }
     if (!v.g.visible) return;
     const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz);
     if (d > 0.25 && g) {
-      const st = Math.min(d, 1.85 * g);
-      q.x += dx / d * st; q.z += dz / d * st;
+      const spd = v.job === 6 && raidActive ? 2.85 : 1.9;
+      const st = Math.min(d, spd * g);
+      const [rx, rz] = resolveCollision(q.x + dx / d * st, q.z + dz / d * st, 0.34);
+      q.x = rx; q.z = rz;
       v.g.rotation.y = Math.atan2(dx, dz);
-      q.y = Math.max(0, H(q.x, q.z)) + Math.abs(Math.sin(clk * 9)) * 0.04;
+      q.y = groundY(q.x, q.z) + Math.abs(Math.sin(clk * 9)) * 0.04;
       v.mv = true;
+    } else {
+      q.y = groundY(q.x, q.z);
     }
     anim(v, v.mv, false);
   });
@@ -2295,7 +3077,6 @@ function endDay() {
       if (S.fire[i] < 1 && s0 !== 1 && S.inv.llenya > 0) { S.inv.llenya--; S.fire[i] += 3; }
     }
   }
-  // Sinia auto-watering
   if (S.sinia) S.plots.forEach((p, i) => { if (i < S.owned && p.st > 0) p.w = 2; });
 
   let rt = 0;
@@ -2303,7 +3084,10 @@ function endDay() {
   S.plots.forEach((p, i) => {
     if (i >= S.owned) return;
     if (p.st === 1) {
-      if (p.w > 0) p.g++;
+      if (p.w > 0) {
+        p.g++;
+        if (S.mill && Math.random() < 0.25) p.g++;
+      }
       if (p.g >= CR[p.c].d) { p.st = 2; p.r = 0; }
     } else if (p.st === 2 && ++p.r > rotLimit) { p.st = 0; rt++; }
     p.w = Math.max(0, p.w - 1);
@@ -2332,10 +3116,29 @@ function endDay() {
     S.sm = S.sm.map(x => Math.max(0, x - 7 + (ok ? 5 : 0)));
   }
 
-  // Orders countdown
+  // Orders & Trade Caravan Resolution
   S.orders.forEach((o, idx) => {
     if (--o.daysLeft <= 0) S.orders[idx] = genOrder();
   });
+  S.tradeMult = rollTradeMarket();
+  if (S.caravan.active) {
+    S.caravan.daysLeft--;
+    if (S.caravan.daysLeft <= 0) {
+      S.caravan.active = false;
+      const ctw = TOWNS[S.caravan.town];
+      const ambushed = !S.caravan.escort && !S.dog && Math.random() < 0.25;
+      if (ambushed) {
+        const partial = Math.round(S.caravan.expected * 0.45);
+        S.coins += partial;
+        lg.push(`⚠️ La caravana a ${ctw.name} va patir bandits al coll! Recuperes ${partial}🪙.`);
+      } else {
+        S.coins += S.caravan.expected;
+        S.tradeTrust[S.caravan.town] = Math.min(5, (S.tradeTrust[S.caravan.town] || 1) + 1);
+        sfx.coin();
+        lg.push(`🧭 Caravana tornada de ${ctw.name}: +${S.caravan.expected}🪙 (Confiança Nv.${S.tradeTrust[S.caravan.town]})!`);
+      }
+    }
+  }
 
   // Villagers health/mood
   const al = people.filter(v => v.alive), tmin = BT[s0] + WT[S.wx] - 5, warm = S.fire.map(f => f > 0);
@@ -2401,13 +3204,13 @@ function endDay() {
     }
   }
 
-  // Night wolf spawn check
-  if (s1 >= 2 && !S.fanal && S.braziers.every(b => b <= 0) && Math.random() < 0.45) {
-    wolves.forEach((w, idx) => {
-      w.active = true; w.g.visible = true;
-      w.x = idx ? 15 : -15; w.z = idx ? 6 : -4;
-      w.g.position.set(w.x, Math.max(0, H(w.x, w.z)), w.z);
-    });
+  // Seasonal Night/Pass Raid Trigger (calm Days 1-2)
+  const hasLight = S.fanal || S.braziers.some(b => b > 0);
+  let raidProb = s1 >= 2 ? (hasLight ? 0.14 : 0.42) : (S.day >= 5 ? 0.16 : 0);
+  if (S.palisade) raidProb *= 0.55;
+  if (S.day >= 3 && !raiders.some(r => r.active) && Math.random() < raidProb) {
+    const cnt = Math.min(4, 1 + Math.floor(S.day / 12) + (s1 >= 2 ? 1 : 0));
+    spawnRaid(cnt, S.day >= 4, S.day >= 10);
   }
 
   GO.forEach(([nm, f]) => {
@@ -2416,15 +3219,7 @@ function endDay() {
   if (S.faith >= 100 && !S.won) checkVictory("pact");
 
   if (!a2.length) {
-    S.over = true; paused = true;
-    document.body.dataset.state = "gameover";
-    $("end-title").textContent = "El Poble Buit";
-    $("end-desc").textContent = "Ningú no ha sobreviscut a la muntanya. La neu cobreix l'hortet en silenci.";
-    $("end-stats").innerHTML =
-      `<div class="stat-box"><small>Dies aguantats</small><strong>${S.day - 1}</strong></div>` +
-      `<div class="stat-box"><small>Collites</small><strong>${S.harv}</strong></div>`;
-    $("end-continue").style.display = "none";
-    $("end-ov").style.display = "flex";
+    triggerGameOver("El Poble Buit", "Ningú no ha sobreviscut a la muntanya. La neu cobreix l'hortet en silenci.");
   } else save();
 
   if (lg.length) say(lg.join(" "));
@@ -2432,7 +3227,7 @@ function endDay() {
 }
 
 // =========================================================================
-// 5. RAYCASTING, DIRECT ACTIONS & FISHING MINIGAME
+// 5. RAYCASTING, CONTEXT INTERACTIONS & DELEGATED INPUT
 // =========================================================================
 function act(o) {
   const k = o.userData.kind, i = o.userData.i, s = season();
@@ -2442,65 +3237,74 @@ function act(o) {
       if (s === 3 && S.seed !== 5 && S.day > S.frostMelt) return say("Massa fred per sembrar això a l'hivern (només Col d'Hivern 🥬).");
       if (!sowOk(S.seed)) return say(CR[S.seed].n + " no es pot sembrar en aquesta estació.");
       sow(i, S.seed); sfx.plant();
-      spawnBurst(pt.x, 0.35, pt.z, 0x5c3f28, 7, 2.2);
-      floatAt(pt.x, 1.0, pt.z, "🌱 " + CR[S.seed].e);
+      spawnBurst(pt.x, pt.y + 0.35, pt.z, 0x5c3f28, 7, 2.2);
+      floatAt(pt.x, pt.y + 1.0, pt.z, "🌱 " + CR[S.seed].e);
       say("Has sembrat " + CR[S.seed].n + ".");
     } else if (p.st === 1) {
       p.w = 2; sfx.water();
-      spawnBurst(pt.x, 0.5, pt.z, 0x5dade2, 8, 2.5);
-      floatAt(pt.x, 1.0, pt.z, "💧 Regat", "#74c0fc");
+      spawnBurst(pt.x, pt.y + 0.5, pt.z, 0x5dade2, 8, 2.5);
+      floatAt(pt.x, pt.y + 1.0, pt.z, "💧 Regat", "#74c0fc");
     } else harvest(i, 1);
   } else if (k === "house") { S.hi = i; mt = "hs"; sfx.ui(); }
   else if (k === "tree") {
     const tp = trees[i].g.position;
     trees[i].g.visible = false; trees[i].cd = 7; S.inv.llenya += 3;
-    sfx.chop(); spawnBurst(tp.x, 1.2, tp.z, 0x8d6338, 12, 3.6);
-    floatAt(tp.x, 2.0, tp.z, "+3 🪵", "#e8c488");
+    sfx.chop(); spawnBurst(tp.x, tp.y + 1.2, tp.z, 0x8d6338, 12, 3.6);
+    floatAt(tp.x, tp.y + 2.0, tp.z, "+3 🪵", "#e8c488");
     say("Has tallat un pi: +3 llenya.");
   } else if (k === "ore") {
     const op = ores[i].g.position;
     ores[i].g.visible = false; ores[i].cd = 6;
     S.inv.pedra += 2; S.inv.ferro += 1;
-    sfx.mine(); spawnBurst(op.x, 0.8, op.z, 0x9aa4b2, 10, 3.3);
-    if (ores[i].crystal) { S.inv.cristall++; S.minedCrystal++; floatAt(op.x, 1.6, op.z, "+1 💎 +2🪨", "#d896ff"); say("Has extret un Cristall de la Dama!"); }
-    else { floatAt(op.x, 1.5, op.z, "+2🪨 +1⛓️", "#cfd8e3"); say("Has picat pedra i ferro."); }
+    sfx.mine(); spawnBurst(op.x, op.y + 0.8, op.z, 0x9aa4b2, 10, 3.3);
+    if (ores[i].crystal) { S.inv.cristall++; S.minedCrystal++; floatAt(op.x, op.y + 1.6, op.z, "+1 💎 +2🪨", "#d896ff"); say("Has extret un Cristall de la Dama!"); }
+    else { floatAt(op.x, op.y + 1.5, op.z, "+2🪨 +1⛓️", "#cfd8e3"); say("Has picat pedra i ferro."); }
   } else if (k === "forage") {
     const fp = forages[i].g.position;
     forages[i].g.visible = false; forages[i].cd = 4;
-    if (forages[i].berry) { S.inv.baies += 2; floatAt(fp.x, 1.2, fp.z, "+2 🫐", "#845ef7"); say("Has collit baies silvestres."); }
-    else { S.inv.bolets += 2; floatAt(fp.x, 1.2, fp.z, "+2 🍄", "#ffa94d"); say("Has collit bolets del bosc."); }
-    sfx.harvest(); spawnBurst(fp.x, 0.6, fp.z, 0x6cc476, 8, 2.4);
+    if (forages[i].berry) { S.inv.baies += 2; floatAt(fp.x, fp.y + 1.2, fp.z, "+2 🫐", "#845ef7"); say("Has collit baies silvestres."); }
+    else { S.inv.bolets += 2; floatAt(fp.x, fp.y + 1.2, fp.z, "+2 🍄", "#ffa94d"); say("Has collit bolets del bosc."); }
+    sfx.harvest(); spawnBurst(fp.x, fp.y + 0.6, fp.z, 0x6cc476, 8, 2.4);
   } else if (k === "well") {
     S.plots.forEach((p, idx) => { if (idx < S.owned && p.st === 1) p.w = 2; });
-    sfx.water(); spawnBurst(0.6, 1.2, 2.2, 0x5dade2, 12, 3.0);
-    floatAt(0.6, 2.2, 2.2, "💧 Tot regat!", "#74c0fc");
+    sfx.water(); spawnBurst(0.6, groundY(0.6, 2.2) + 1.2, 2.2, 0x5dade2, 12, 3.0);
+    floatAt(0.6, groundY(0.6, 2.2) + 2.2, 2.2, "💧 Tot regat!", "#74c0fc");
     say("Has tret aigua del pou i has regat els bancals.");
   } else if (k === "brazier") {
     if (S.inv.llenya < 1) return say("Cal 1 llenya per encendre la foguera.");
     S.inv.llenya--; S.braziers[i] = 3; sfx.fire();
-    floatAt(braziers[i].position.x, 1.8, braziers[i].position.z, "🔥 +3 dies", "#ff922b");
-    say("Foguera de guaita encesa! Protegeix contra els llops.");
-  } else if (k === "wolf") {
-    wolves[i].active = false; wolves[i].g.visible = false;
-    S.coins += 6; S.inv.carn += 1; sfx.chop();
-    spawnBurst(wolves[i].g.position.x, 0.8, wolves[i].g.position.z, 0xd95548, 12, 3.5);
-    floatAt(wolves[i].g.position.x, 1.5, wolves[i].g.position.z, "+6🪙 +1🥩", "#ffd43b");
-    say("Has foragitat el llop!");
+    floatAt(braziers[i].position.x, braziers[i].position.y + 1.8, braziers[i].position.z, "🔥 +3 dies", "#ff922b");
+    say("Foguera de guaita encesa! Protegeix contra els atacs.");
+  } else if (k === "raider") {
+    const r = raiders[i];
+    if (!r || !r.active) return;
+    const dx = r.x - hero.x, dz = r.z - hero.z, d = Math.hypot(dx, dz);
+    hero.facing = Math.atan2(dx, dz);
+    if (d <= 3.6) heroAttack();
+    else {
+      sfx.slash();
+      spawnProj(hero.x, groundY(hero.x, hero.z) + 1.15, hero.z, r.x, groundY(r.x, r.z) + 0.85, r.z, 20, false, 10 + ((S.swordLvl || 1) - 1) * 4);
+    }
+    return;
   } else if (k === "dog") {
     sfx.dog(); people.forEach(v => { if (v.alive) mo(v, 2); });
-    spawnBurst(dog.position.x, 0.9, dog.position.z, 0xff85a1, 7, 2.2, 0.9, 2.0);
-    floatAt(dog.position.x, 1.4, dog.position.z, "Bup! ♥", "#ff9ebb");
+    spawnBurst(dog.position.x, dog.position.y + 0.9, dog.position.z, 0xff85a1, 7, 2.2, 0.9, 2.0);
+    floatAt(dog.position.x, dog.position.y + 1.4, dog.position.z, "Bup! ♥", "#ff9ebb");
   } else if (k === "market") { mt = "mk"; sfx.ui(); }
+  else if (k === "caravan") { mt = "trade"; sfx.ui(); }
   else if (k === "workshop") { mt = "ws"; sfx.ui(); }
   else if (k === "lookout") { mt = "hunt"; sfx.ui(); }
   else if (k === "bell") { mt = "bell"; sfx.ui(); }
+  else if (k === "windmill") { mt = "windmill"; sfx.ui(); }
+  else if (k === "watchtower") { mt = "watchtower"; sfx.ui(); }
   else if (k === "apothecary") { mt = "apothecary"; sfx.ui(); }
   else if (k === "plazafire") {
     if (S.inv.llenya < 1) return say("Cal 1 llenya per avivar la foguera de la plaça.");
     S.inv.llenya--; sfx.fire();
     people.forEach(v => { if (v.alive) mo(v, 3); });
-    spawnBurst(0, 0.9, -2.0, 0xff922b, 14, 3.2);
-    floatAt(0, 1.5, -2.0, "🔥 +3 Ànim!", "#ffb957");
+    hero.hp = Math.min(hero.maxHp, hero.hp + 15);
+    spawnBurst(0, groundY(0, -2.0) + 0.9, -2.0, 0xff922b, 14, 3.2);
+    floatAt(0, groundY(0, -2.0) + 1.5, -2.0, "🔥 +3 Ànim +15❤️!", "#ffb957");
     say("Has avivat la foguera de la plaça! Tothom s'hi escalfa.");
   }
   else if (k === "mine") { mt = "mk"; mkTab = "build"; sfx.ui(); }
@@ -2522,14 +3326,21 @@ function tip(o) {
   if (k === "forage") return forages[i].berry ? "Arbust de baies (+🫐)" : "Bolets silvestres (+🍄)";
   if (k === "well") return "Pou d'aigua · regar tots els bancals";
   if (k === "brazier") return "Foguera de guaita · encendre (−1🪵)";
-  if (k === "wolf") return "Llop salvatge · clicar per foragitar!";
+  if (k === "raider") {
+    const r = raiders[i];
+    const lbl = r.type === "golem" ? "Gòlem de Pedra" : r.type === "bandit" ? "Bandit de la Serra" : "Llop de Gel";
+    return `${lbl} (${Math.max(0, Math.round(r.hp))}/${r.maxHp}❤️) · [F] o clicar per atacar!`;
+  }
+  if (k === "caravan") return "Caravana Exterior · Comerç amb altres ciutats 🧭";
   if (k === "dog") return "En Brillant · acariciar";
   if (k === "market") return "Mercat i Construcció";
   if (k === "workshop") return "Taller i Forn d'Artesania";
   if (k === "lookout") return "Mirador del Cingle · caçar i otejar 🦅";
   if (k === "bell") return "Campanar del Poble · previsió i repic 🔔";
+  if (k === "windmill") return "Molí de Vent alpí · moldre gra (+1🍞) 🌬️";
+  if (k === "watchtower") return "Torre de Guaita · defensa i entrenament 🗼";
   if (k === "apothecary") return "Refugi Apotecari i Graner · cures 🌿";
-  if (k === "plazafire") return "Foguera de la Plaça · avivar (−1🪵, +ànim)";
+  if (k === "plazafire") return "Foguera de la Plaça · avivar (−1🪵, +ànim +15❤️)";
   if (k === "mine") return "Entrada de la Mina";
   if (k === "altar") return "Altar de la Dama";
   if (k === "person") { const v = people[i]; return `${v.name} · ${v.trait} · ${JOBS[v.job]} ${needs(v).map(x => x.slice(0, 2)).join("")}`; }
@@ -2575,6 +3386,10 @@ cv.addEventListener("pointermove", e => {
 });
 
 // Unified UI Event Delegation
+const keys = new Set();
+window.addEventListener("blur", () => keys.clear());
+document.addEventListener("visibilitychange", () => { if (document.hidden) keys.clear(); });
+
 function startGame(isLoad) {
   if (isLoad) { if (!load()) return; }
   else init();
@@ -2585,8 +3400,15 @@ function startGame(isLoad) {
   paused = false;
   ctl.autoRotate = false;
   sp_ = 1;
+  keys.clear();
   document.body.dataset.state = "playing";
   if (document.activeElement) document.activeElement.blur();
+  goCamPreset(0);
+  const hy = groundY(hero.x, hero.z) + 1.0;
+  ctl.target.set(hero.x, hy, hero.z);
+  cam.position.set(hero.x + CAM_PRESETS[0].off[0], hy + CAM_PRESETS[0].off[1], hero.z + CAM_PRESETS[0].off[2]);
+  _heroPrev.set(hero.x, hy, hero.z);
+  heroCamSnap = false;
   sfx.ui();
   refresh();
 }
@@ -2594,6 +3416,7 @@ function startGame(isLoad) {
 function togglePause(force) {
   if (!started || S.over) return;
   paused = typeof force === "boolean" ? force : !paused;
+  keys.clear();
   if (paused) {
     prevSp = sp_ || 1;
     sp_ = 0;
@@ -2617,8 +3440,9 @@ document.addEventListener("click", e => {
   else if (a === "cont") startGame(true);
   else if (a === "resume") togglePause(false);
   else if (a === "pause") togglePause(true);
+  else if (a === "dlhtml") { downloadStandaloneHtml(); return; }
   else if (a === "totitle") {
-    paused = false; started = false; mt = null;
+    paused = false; started = false; mt = null; keys.clear();
     $("pause-ov").style.display = "none"; $("end-ov").style.display = "none"; $("ov").style.display = "flex";
     document.body.dataset.state = "title";
     ctl.autoRotate = !isSoftwareGl;
@@ -2626,6 +3450,7 @@ document.addEventListener("click", e => {
   }
   else if (a === "endless") {
     S.over = false; S.endless = true; paused = false;
+    hero.hp = hero.maxHp;
     $("end-ov").style.display = "none";
     document.body.dataset.state = "playing";
     say("Mode infinit activat! Que duri la llegenda de Farmia.");
@@ -2646,8 +3471,37 @@ document.addEventListener("click", e => {
   }
   else if (a === "skipnight") { S.t = 0.999; sfx.ui(); }
   else if (a === "close") { mt = null; huntState.active = false; }
-  else if (["mk", "ws", "vn", "ord", "hunt", "bell", "apothecary", "ob", "op", "dl", "gr", "al"].includes(a)) { mt = a; sfx.ui(); }
+  else if (["mk", "trade", "ws", "vn", "ord", "hunt", "bell", "windmill", "watchtower", "apothecary", "ob", "op", "dl", "gr", "al"].includes(a)) { mt = a; sfx.ui(); }
   else if (a === "mktab") { mkTab = b; sfx.ui(); }
+  else if (a === "seltown") { S.selTown = +b; sfx.ui(); }
+  else if (a === "tradsell") {
+    if ((S.inv[b] || 0) < 1) return;
+    const gain = townSellPrice(S.selTown || 0, b);
+    S.inv[b]--; S.coins += gain; sfx.coin();
+    say(`Exportat 1 ${IT[b][2]} a ${TOWNS[S.selTown || 0].name}: +${gain}🪙!`);
+  }
+  else if (a === "tradbuy") {
+    const [k, c] = b.split(":");
+    if (S.coins < +c) return say("No tens prou monedes.");
+    S.coins -= +c; S.inv[k]++; sfx.coin();
+    say(`Importat 1 ${IT[k][2]} per ${c}🪙.`);
+  }
+  else if (a === "sendcaravan") {
+    if (S.caravan.active) return say("La caravana ja és de camí!");
+    const [item, qtyStr, escStr] = b.split(":");
+    const qty = +qtyStr, escort = escStr === "1", ti = S.selTown || 0;
+    if ((S.inv[item] || 0) < qty) return say("No tens prou existències.");
+    if (escort && S.coins < 4) return say("Calen 4🪙 per pagar l'escorta.");
+    S.inv[item] -= qty;
+    if (escort) S.coins -= 4;
+    const expected = Math.round(townSellPrice(ti, item) * qty * 1.45);
+    S.caravan = { active: true, daysLeft: 1, town: ti, item, qty, escort, expected };
+    S.caravansSent++;
+    sfx.coin();
+    say(`🐪 Caravana enviada cap a ${TOWNS[ti].name}! Tornarà demà amb ~${expected}🪙.`);
+  }
+  else if (a === "rally") { rallyMilitia(); return; }
+  else if (a === "testraid") { mt = null; spawnRaid(2, true, S.day >= 6); }
   else if (a === "pn") { S.sel = +b; dlg = ""; mt = "pn"; sfx.ui(); }
   else if (a === "sell") { S.inv[b]--; S.coins += IT[b][1] * px; sfx.coin(); }
   else if (a === "sella") { S.coins += S.inv[b] * IT[b][1] * px; S.inv[b] = 0; sfx.coin(); }
@@ -2668,6 +3522,7 @@ document.addEventListener("click", e => {
     if (!ok) return say("Falten ingredients per elaborar " + rc.n + ".");
     Object.entries(rc.req).forEach(([k, q]) => S.inv[k] -= q);
     Object.entries(rc.out).forEach(([k, q]) => S.inv[k] += q);
+    if (rc.id === "pa" && S.mill) S.inv.pa += 1;
     sfx.harvest(); say("Has elaborat " + rc.n + " " + rc.e + "!");
   }
   else if (a === "fillorder") {
@@ -2710,7 +3565,7 @@ document.addEventListener("click", e => {
     S.inv.remei--;
     p.hp = Math.min(100, p.hp + (S.apothecary ? 60 : 45));
     mo(p, 18); sfx.harvest();
-    floatAt(p.g.position.x, 2.0, p.g.position.z, "🧪 +Salut!", "#6cc476");
+    floatAt(p.g.position.x, p.g.position.y + 2.0, p.g.position.z, "🧪 +Salut!", "#6cc476");
     say(`${p.name} ha recuperat les forces amb l'Elixir alpí.`);
   }
   else if (a === "job") {
@@ -2762,7 +3617,10 @@ document.addEventListener("click", e => {
       if (i === 0) S.plots.forEach(p => { if (p.st > 0) p.w = 3; });
       else if (i === 1) S.blessed = S.day + 5;
       else if (i === 2) { S.fire = S.fire.map(() => 6); S.braziers = [6, 6]; }
-      else if (i === 3) people.forEach(p => { if (p.alive) { p.hp = Math.min(100, p.hp + 35); mo(p, 12); } });
+      else if (i === 3) {
+        people.forEach(p => { if (p.alive) { p.hp = Math.min(100, p.hp + 35); mo(p, 12); } });
+        hero.hp = Math.min(hero.maxHp, hero.hp + 40);
+      }
       else S.frostMelt = S.day + 4;
       say("La Dama respon: " + ["Cau pluja pura.", "Els camps rendiran el doble.", "Flama eterna!", "Tothom respira amb força.", "El gel es desfà 4 dies!"][i]);
     }
@@ -2773,7 +3631,7 @@ document.addEventListener("click", e => {
     if (S.inv[b] < c) say("No en tens prou.");
     else {
       S.inv[b] -= c; S.faith = Math.min(100, S.faith + gain);
-      sfx.altar(); spawnBurst(AX, 1.3, AZ, 0xff922b, 10, 2.5);
+      sfx.altar(); spawnBurst(AX, H(AX, AZ) + 1.3, AZ, 0xff922b, 10, 2.5);
       say(`Ofrena acceptada (+${gain}🕯️).`);
     }
   }
@@ -2791,7 +3649,19 @@ document.addEventListener("click", e => {
   refresh();
 });
 
+function findNearestInteractable() {
+  let best = null, bd = 3.05;
+  for (let i = 0; i < inter.length; i++) {
+    const o = inter[i];
+    if (!o.visible) continue;
+    const d = Math.hypot(o.position.x - hero.x, o.position.z - hero.z);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
 window.addEventListener("keydown", e => {
+  keys.add(e.code);
   const st = document.body.dataset.state;
   if (st === "title" && (e.code === "Enter" || e.code === "Space")) {
     e.preventDefault(); startGame(false); return;
@@ -2806,10 +3676,23 @@ window.addEventListener("keydown", e => {
   if (e.code === "KeyM") { sfx.toggle(); refresh(); return; }
   if (e.code === "KeyH") { $("dock-toggle").click(); return; }
   if (e.code === "KeyC") { goCamPreset(camPresetIdx + 1); dock(); return; }
+  if (e.code === "KeyV") { goCamPreset(0); dock(); return; }
+  if (paused || S.over) return;
   if (e.code === "Space") {
     e.preventDefault();
     if (mt === "hunt") { document.querySelector('[data-a="aimhunt"]')?.click(); return; }
-    if (!paused) { sp_ = sp_ ? 0 : (prevSp || 1); refresh(); }
+    if (!mt && hero.grounded && !e.repeat) {
+      hero.vy = 7.4; hero.grounded = false; hero.squash = 1.22;
+      sfx.jump();
+      spawnBurst(hero.x, groundY(hero.x, hero.z) + 0.08, hero.z, 0xd8d0c0, 5, 1.8, 0.45, 4);
+    }
+    return;
+  }
+  if (!mt && e.code === "KeyF" && !e.repeat) { heroAttack(); return; }
+  if (!mt && e.code === "KeyQ" && !e.repeat) { heroQuickHeal(); return; }
+  if (!mt && e.code === "KeyE" && !e.repeat) {
+    const near = findNearestInteractable();
+    if (near) act(near);
     return;
   }
   if (/^Digit[1-6]$/.test(e.code)) {
@@ -2820,6 +3703,7 @@ window.addEventListener("keydown", e => {
     }
   }
 });
+window.addEventListener("keyup", e => { keys.delete(e.code); });
 
 function resize() {
   ren.setSize(window.innerWidth, window.innerHeight, false);
@@ -2830,15 +3714,16 @@ window.addEventListener("resize", resize);
 resize();
 
 // =========================================================================
-// 6. MAIN LOOP WITH SOFTWARE-WEBGL PACING (afterDraw)
+// 6. MAIN LOOP WITH HERO PHYSICS, RAID COMBAT & SOFTWARE-WEBGL PACING
 // =========================================================================
 const CT = new THREE.Vector3(0, 2, 1), tv = new THREE.Vector3();
+const _camFwd = new THREE.Vector3(), _heroPrev = new THREE.Vector3(0, 0, 1.2);
 const SKY = [0x9ccbe8, 0x7fbfe6, 0xc2b49c, 0xc9d6e0].map(c => new THREE.Color(c));
 const SKY_TOP = [0x2462ad, 0x18529e, 0x45638c, 0x6b849e].map(c => new THREE.Color(c));
 const NIGHT = new THREE.Color(0x060912), NIGHT_TOP = new THREE.Color(0x03050c), GR = new THREE.Color(0x8a949e), WARM_HOR = new THREE.Color(0xe89458), tmp = new THREE.Color(), tm2 = new THREE.Color();
-let last = performance.now(), frameId = 0;
+let last = performance.now(), frameId = 0, watchtowerCd = 0, heroWalkDist = 0;
 
-try { if (localStorage.getItem("farmia_v4")) $("ct").style.display = "inline-flex"; } catch (e) {}
+try { if (localStorage.getItem("farmia_v5") || localStorage.getItem("farmia_v4")) $("ct").style.display = "inline-flex"; } catch (e) {}
 init();
 if (new URLSearchParams(window.location.search).get("autostart") === "1") {
   startGame(false);
@@ -2860,7 +3745,12 @@ function afterDraw(cb) {
 function tick(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const g = started && !paused && !S.over && mt !== "ev" ? dt * sp_ : 0;
+  const hitFrozen = hitstopT > 0;
+  if (hitstopT > 0) hitstopT = Math.max(0, hitstopT - dt);
+  if (camShake > 0) camShake = Math.max(0, camShake - dt * 2.4);
+
+  const simDt = hitFrozen ? 0 : dt;
+  const g = started && !paused && !S.over && mt !== "ev" ? simDt * sp_ : 0;
   clk += dt;
   fr++;
   if (bellChimeT > 0) bellChimeT = Math.max(0, bellChimeT - dt);
@@ -2897,7 +3787,6 @@ function tick(now) {
   sc.fog.density = S.wx === 3 ? 0.0072 : S.wx === 2 ? 0.0052 : 0.0028;
   stars.material.opacity = (1 - dk) * (1 - gy);
 
-  // Update Procedural Sky Dome Uniforms
   skyUniforms.uHorizon.value.copy(tmp);
   tm2.copy(SKY_TOP[s]).lerp(GR, gy * 0.85);
   skyUniforms.uTop.value.copy(rmn ? RNIGHT : NIGHT_TOP).lerp(tm2, dk);
@@ -2912,7 +3801,7 @@ function tick(now) {
     clouds.forEach(c => c.children.forEach(m => m.material.color.setHex([0xffffff, 0xe0e4e8, 0x8d939a, 0xb8bec6][S.wx])));
   }
 
-  // Houses windows & smoke + Braziers + Sinia + Lookout + Plaza Fire + Campanar + Lanterns
+  // Houses windows & smoke + Braziers + Sinia + Windmill + Caravan + Plaza Fire + Campanar + Lanterns
   for (let i = 0; i < 3; i++) {
     if (!houses[i].visible) continue;
     const on = S.fire[i] > 0;
@@ -2931,6 +3820,8 @@ function tick(now) {
     if (on) brazierFlames[i].scale.setScalar(0.88 + 0.18 * Math.sin(clk * 12 + i));
   });
   if (S.sinia) siniaWheel.rotation.x += dt * 1.1;
+  if (S.mill) windmillBlades.rotation.z += dt * (S.wx >= 2 ? 2.4 : 1.3);
+  if (caravanGroup.visible) caravanGroup.position.y = H(-1.6, -13.6) + Math.sin(clk * 2.2) * 0.025;
   if (S.fanal) { fanal.userData.orb.rotation.y += dt * 0.9; fanal.userData.orb.position.y = 4.1 + Math.sin(clk * 2) * 0.14; }
   lookoutBanner.rotation.y = Math.sin(clk * 4.5) * 0.18 + (S.wx >= 2 ? 0.14 : 0);
   plazaFlame.scale.set(0.92 + 0.14 * Math.sin(clk * 13), 0.9 + 0.22 * Math.cos(clk * 11), 0.92 + 0.14 * Math.sin(clk * 15));
@@ -2957,7 +3848,90 @@ function tick(now) {
     rnG.attributes.position.needsUpdate = true;
   }
 
-  // Actors, Animals, Dog & Wolves
+  // Playable Hero Physics, Collisions & Melee Swing
+  if (started && !paused && !S.over && simDt > 0) {
+    if (hero.cd > 0) hero.cd = Math.max(0, hero.cd - simDt);
+    if (hero.hurtT > 0) hero.hurtT = Math.max(0, hero.hurtT - simDt);
+    if (hero.swingT > 0) hero.swingT = Math.max(0, hero.swingT - simDt);
+
+    let mx = 0, mz = 0;
+    if (!mt) {
+      if (keys.has("KeyW") || keys.has("ArrowUp")) mz -= 1;
+      if (keys.has("KeyS") || keys.has("ArrowDown")) mz += 1;
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1;
+      if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1;
+    }
+    const prevX = hero.x, prevZ = hero.z;
+    if (mx !== 0 || mz !== 0) {
+      cam.getWorldDirection(_camFwd);
+      _camFwd.y = 0;
+      if (_camFwd.lengthSq() < 0.001) _camFwd.set(0, 0, -1);
+      _camFwd.normalize();
+      const rx = -_camFwd.z, rz = _camFwd.x;
+      let wx = _camFwd.x * (-mz) + rx * mx;
+      let wz = _camFwd.z * (-mz) + rz * mx;
+      const wl = Math.hypot(wx, wz) || 1;
+      wx /= wl; wz /= wl;
+      const spd = (keys.has("ShiftLeft") || keys.has("ShiftRight")) ? 7.5 : 5.0;
+      hero.vx += (wx * spd - hero.vx) * Math.min(1, 14 * simDt);
+      hero.vz += (wz * spd - hero.vz) * Math.min(1, 14 * simDt);
+      hero.facing = Math.atan2(wx, wz);
+    } else {
+      hero.vx *= Math.exp(-12 * simDt);
+      hero.vz *= Math.exp(-12 * simDt);
+    }
+
+    const [nx, nz] = resolveCollision(hero.x + hero.vx * simDt, hero.z + hero.vz * simDt, 0.42);
+    hero.x = nx; hero.z = nz;
+    const stepDist = Math.hypot(hero.x - prevX, hero.z - prevZ);
+    heroWalkDist += stepDist;
+
+    hero.vy -= 21 * simDt;
+    hero.yOff += hero.vy * simDt;
+    if (hero.yOff <= 0) {
+      if (!hero.grounded && hero.vy < -3) {
+        hero.squash = 0.78;
+        spawnBurst(hero.x, groundY(hero.x, hero.z) + 0.08, hero.z, 0xd2c8b8, 5, 1.8, 0.45, 4);
+      }
+      hero.yOff = 0; hero.vy = 0; hero.grounded = true;
+    }
+
+    // Slow warmth regen near plaza fire
+    if (hero.hp < hero.maxHp && Math.hypot(hero.x, hero.z + 2.0) < 3.5) {
+      hero.hp = Math.min(hero.maxHp, hero.hp + 1.8 * simDt);
+    }
+  }
+  hero.squash += (1 - hero.squash) * (1 - Math.exp(-14 * dt));
+  heroGroup.position.set(hero.x, groundY(hero.x, hero.z) + hero.yOff, hero.z);
+  heroGroup.rotation.y = hero.facing;
+  heroBody.scale.set(1 / Math.sqrt(hero.squash), hero.squash, 1 / Math.sqrt(hero.squash));
+  const moveSpd = Math.hypot(hero.vx, hero.vz);
+  const legSw = moveSpd > 0.35 && hero.grounded ? Math.sin(heroWalkDist * 4.4) * 0.65 : 0;
+  heroLegs[0].rotation.x = legSw; heroLegs[1].rotation.x = -legSw;
+  heroArms[0].rotation.x = -legSw * 0.75;
+  if (hero.swingT > 0) {
+    const spProg = 1 - hero.swingT / 0.24;
+    heroArms[1].rotation.x = -1.6 + spProg * 2.1;
+    heroArms[1].rotation.z = -0.35 + spProg * 0.9;
+    heroSlashArc.rotation.z = -Math.PI / 2 + (spProg - 0.5) * 1.1;
+    heroSlashArc.material.opacity = (1 - spProg) * 0.85;
+  } else {
+    heroArms[1].rotation.x = legSw * 0.75;
+    heroArms[1].rotation.z = 0;
+    heroSlashArc.material.opacity = 0;
+  }
+
+  // Context prompt [E] for nearest interactable
+  const ctxEl = $("ctx-prompt");
+  if (started && !paused && !S.over && !mt) {
+    const near = findNearestInteractable();
+    if (near) {
+      ctxEl.innerHTML = `Prem <b>[E]</b> · ${tip(near)}`;
+      ctxEl.style.display = "block";
+    } else ctxEl.style.display = "none";
+  } else ctxEl.style.display = "none";
+
+  // Villagers, Animals, Dog, Watchtower & 3-Archetype Raiders
   if (g) pUpdate(g, h); else if (started && !S.over) pUpdate(0, h);
 
   [
@@ -2971,33 +3945,161 @@ function tick(now) {
       if (a.w > 0) { a.w -= g; return; }
       const dx = a.tx - q.x, dz = a.tz - q.z, d = Math.hypot(dx, dz);
       if (d < 0.2) { a.w = 1 + Math.random() * 4; a.tx = x0 + Math.random() * wd; a.tz = z0 + Math.random() * wz; }
-      else if (g) { const st = Math.min(d, 0.75 * g); q.x += dx / d * st; q.z += dz / d * st; a.g.rotation.y = Math.atan2(-dz, dx); }
+      else if (g) {
+        const st = Math.min(d, 0.75 * g);
+        q.x += dx / d * st; q.z += dz / d * st;
+        q.y = groundY(q.x, q.z);
+        a.g.rotation.y = Math.atan2(-dz, dx);
+      }
     })
   );
 
+  // Sheepdog Brillant: patrols herd OR intercepts active raiders
   if (S.dog && g) {
-    const dtA = clk * 0.28;
-    const tx = 4.5 + Math.cos(dtA) * 3.5, tz = 5.5 + Math.sin(dtA) * 3.5;
+    let targetR = null, rBd = 1e9;
+    raiders.forEach(r => {
+      if (!r.active) return;
+      const d = Math.hypot(r.x - dog.position.x, r.z - dog.position.z);
+      if (d < rBd) { rBd = d; targetR = r; }
+    });
+    const tx = targetR ? targetR.x : 4.5 + Math.cos(clk * 0.28) * 3.5;
+    const tz = targetR ? targetR.z : 5.5 + Math.sin(clk * 0.28) * 3.5;
     const dx = tx - dog.position.x, dz = tz - dog.position.z, d = Math.hypot(dx, dz);
-    if (d > 0.15) {
-      dog.position.x += dx / d * Math.min(d, 2.0 * g);
-      dog.position.z += dz / d * Math.min(d, 2.0 * g);
+    if (d > 0.2) {
+      const spd = targetR ? 4.4 : 2.1;
+      dog.position.x += dx / d * Math.min(d, spd * g);
+      dog.position.z += dz / d * Math.min(d, spd * g);
+      dog.position.y = groundY(dog.position.x, dog.position.z);
       dog.rotation.y = Math.atan2(-dz, dx);
+    }
+    if (targetR && rBd < 1.35 && fr % 22 === 0) {
+      sfx.dog();
+      damageRaider(targetR, 9, dx / Math.max(0.1, d), dz / Math.max(0.1, d));
     }
   }
 
-  wolves.forEach((w, idx) => {
-    if (!w.active) return;
-    if (dk > 0.75 || S.dog) { w.active = false; w.g.visible = false; return; }
-    if (g) {
-      const tx = 4.5, tz = 7.5, dx = tx - w.g.position.x, dz = tz - w.g.position.z, d = Math.hypot(dx, dz);
-      if (d > 1.2) {
-        w.g.position.x += dx / d * 1.15 * g; w.g.position.z += dz / d * 1.15 * g;
-        w.g.position.y = Math.max(0, H(w.g.position.x, w.g.position.z));
-        w.g.rotation.y = Math.atan2(-dz, dx);
+  // Watchtower auto-archery
+  if (S.watchtower && started && !paused && !S.over && simDt > 0) {
+    if (watchtowerCd > 0) watchtowerCd -= simDt;
+    else {
+      const targetR = raiders.find(r => r.active && Math.hypot(r.x - 9.8, r.z + 8.2) < 22);
+      if (targetR) {
+        watchtowerCd = 1.45;
+        spawnProj(9.8, H(9.8, -8.2) + 4.4, -8.2, targetR.x, groundY(targetR.x, targetR.z) + 0.9, targetR.z, 22, false, 14);
       }
     }
-  });
+  }
+
+  // 3-Archetype Raider AI + Knockback + Telegraph/Projectile Combat
+  if (started && !paused && !S.over && simDt > 0) {
+    raiders.forEach(r => {
+      if (!r.active) return;
+      if (r.flashT > 0) r.flashT = Math.max(0, r.flashT - simDt);
+      if (r.cd > 0) r.cd = Math.max(0, r.cd - simDt);
+
+      // Apply knockback decay
+      r.x += r.vx * simDt; r.z += r.vz * simDt;
+      r.vx *= Math.exp(-8 * simDt); r.vz *= Math.exp(-8 * simDt);
+
+      const dx = hero.x - r.x, dz = hero.z - r.z, dist = Math.hypot(dx, dz) || 0.01;
+      if (r.type === "wolf") {
+        // Policy 1: Fast Chaser / Swarmer
+        if (dist > 1.25) {
+          const st = 3.35 * simDt;
+          r.x += (dx / dist) * st; r.z += (dz / dist) * st;
+          r.g.rotation.y = Math.atan2(-dz, dx);
+        } else if (r.cd <= 0) {
+          r.cd = 1.15;
+          damageHero(8);
+        }
+      } else if (r.type === "bandit") {
+        // Policy 2: Ranged Kiter with Ground Telegraph + Bolt
+        r.g.rotation.y = Math.atan2(dx, dz);
+        if (r.state === "windup") {
+          r.stateT -= simDt;
+          if (r.stateT <= 0) {
+            r.state = "chase"; r.cd = 1.85;
+            spawnProj(r.x, groundY(r.x, r.z) + 1.1, r.z, r.aimX, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ, 13.5, true, 12);
+          }
+        } else {
+          if (dist < 4.5) {
+            r.x -= (dx / dist) * 2.2 * simDt; r.z -= (dz / dist) * 2.2 * simDt;
+          } else if (dist > 8.2) {
+            r.x += (dx / dist) * 2.4 * simDt; r.z += (dz / dist) * 2.4 * simDt;
+          }
+          if (r.cd <= 0 && dist < 11.5) {
+            r.state = "windup"; r.stateT = 0.55; r.aimX = hero.x; r.aimZ = hero.z;
+            spawnTelegraph(r.aimX, r.aimZ, 0.85, 0.55);
+          }
+        }
+      } else {
+        // Policy 3: Golem Heavy Telegraph Charger
+        if (r.state === "windup") {
+          r.stateT -= simDt;
+          if (r.stateT <= 0) {
+            r.state = "charge"; r.stateT = 0.45;
+            const adx = r.aimX - r.x, adz = r.aimZ - r.z, ad = Math.hypot(adx, adz) || 1;
+            r.vx = (adx / ad) * 9.5; r.vz = (adz / ad) * 9.5;
+          }
+        } else if (r.state === "charge") {
+          r.stateT -= simDt;
+          if (dist < 1.55 && r.cd <= 0) { r.cd = 1.2; damageHero(16); }
+          if (r.stateT <= 0) { r.state = "chase"; r.cd = 1.9; }
+        } else {
+          r.g.rotation.y = Math.atan2(dx, dz);
+          if (dist > 1.4) {
+            r.x += (dx / dist) * 1.75 * simDt; r.z += (dz / dist) * 1.75 * simDt;
+          }
+          if (r.cd <= 0 && dist < 7.2) {
+            r.state = "windup"; r.stateT = 0.72; r.aimX = hero.x; r.aimZ = hero.z;
+            spawnTelegraph(r.aimX, r.aimZ, 1.28, 0.72);
+          } else if (dist < 1.5 && r.cd <= 0) {
+            r.cd = 1.5; damageHero(14);
+          }
+        }
+      }
+
+      const [rx, rz] = resolveCollision(r.x, r.z, 0.48);
+      r.x = rx; r.z = rz;
+      r.g.position.set(r.x, groundY(r.x, r.z), r.z);
+      r.hpFg.lookAt(cam.position);
+    });
+
+    // Update projectiles
+    for (let i = 0; i < MAX_PROJ; i++) {
+      const m = projPool[i], u = m.userData;
+      if (!u.active) continue;
+      u.life -= simDt;
+      m.position.x += u.vx * simDt;
+      m.position.y += u.vy * simDt;
+      m.position.z += u.vz * simDt;
+      if (u.life <= 0 || m.position.y < groundY(m.position.x, m.position.z)) {
+        u.active = false; m.visible = false; continue;
+      }
+      if (u.fromEnemy) {
+        if (Math.hypot(m.position.x - hero.x, m.position.z - hero.z) < 0.72) {
+          u.active = false; m.visible = false;
+          damageHero(u.dmg);
+        }
+      } else {
+        const hitR = raiders.find(r => r.active && Math.hypot(m.position.x - r.x, m.position.z - r.z) < 0.9);
+        if (hitR) {
+          u.active = false; m.visible = false;
+          damageRaider(hitR, u.dmg, u.vx * 0.04, u.vz * 0.04);
+        }
+      }
+    }
+
+    // Update ground telegraph rings
+    for (let i = 0; i < MAX_TELE; i++) {
+      const m = telePool[i], u = m.userData;
+      if (!u.active) continue;
+      u.t += simDt;
+      if (u.t >= u.dur) { u.active = false; m.visible = false; continue; }
+      const pulse = 0.55 + 0.45 * (u.t / u.dur);
+      m.material.opacity = pulse;
+    }
+  }
 
   // Altar, Monolith, Ravens, Pooled Particles
   altarL.intensity = (0.5 + S.faith / 45) * (dk < 0.5 ? 1.6 : 0.6) * (0.85 + 0.15 * Math.sin(clk * 7));
@@ -3016,7 +4118,7 @@ function tick(now) {
     r.g.visible = on;
     if (!on) return;
     const a = clk * 0.5 + i * 2.1;
-    r.g.position.set(AX + Math.cos(a) * 3.2, 3.6 + Math.sin(clk * 1.3 + i) * 0.4, AZ + Math.sin(a) * 3.2);
+    r.g.position.set(AX + Math.cos(a) * 3.2, H(AX, AZ) + 3.6 + Math.sin(clk * 1.3 + i) * 0.4, AZ + Math.sin(a) * 3.2);
     r.g.rotation.y = -a;
     r.w.forEach((w, k) => w.rotation.z = (k ? -1 : 1) * Math.sin(clk * 12 + i) * 0.7);
   });
@@ -3028,22 +4130,40 @@ function tick(now) {
     if (u.t >= u.life) { u.active = false; m.visible = false; continue; }
     u.vy -= u.grav * dt;
     m.position.x += u.vx * dt;
-    m.position.y = Math.max(0.05, m.position.y + u.vy * dt);
+    m.position.y = Math.max(groundY(m.position.x, m.position.z) + 0.05, m.position.y + u.vy * dt);
     m.position.z += u.vz * dt;
     m.scale.setScalar(Math.max(0.05, 1 - u.t / u.life));
   }
 
-  // Smooth Camera Damping for Presets & Villager Focus
+  // Smooth Camera Damping: Hero Follow, Villager Focus & Presets + Trauma Shake
   const sp = people[S.sel], followPerson = mt === "pn" && sp && sp.g.visible;
+  const heroFollow = started && CAM_PRESETS[camPresetIdx]?.follow && !followPerson;
   if (followPerson) {
-    tv.copy(sp.g.position); tv.y = 1.0;
+    tv.copy(sp.g.position); tv.y += 1.0;
     ctl.target.lerp(tv, 1 - Math.exp(-6 * dt));
+  } else if (heroFollow) {
+    const hy = groundY(hero.x, hero.z) + 1.0;
+    const dxH = hero.x - _heroPrev.x, dyH = hy - _heroPrev.y, dzH = hero.z - _heroPrev.z;
+    if (heroCamSnap) {
+      const off = CAM_PRESETS[0].off;
+      tv.set(hero.x, hy, hero.z);
+      camGoalPos.set(hero.x + off[0], hy + off[1], hero.z + off[2]);
+      const a = 1 - Math.exp(-6.5 * dt);
+      ctl.target.lerp(tv, a);
+      cam.position.lerp(camGoalPos, a);
+      if (ctl.target.distanceTo(tv) < 0.12 && cam.position.distanceTo(camGoalPos) < 0.16) heroCamSnap = false;
+    } else {
+      ctl.target.x += dxH; ctl.target.y += dyH; ctl.target.z += dzH;
+      cam.position.x += dxH; cam.position.y += dyH; cam.position.z += dzH;
+    }
+    _heroPrev.set(hero.x, hy, hero.z);
   } else if (camLerpActive) {
     const alpha = 1 - Math.exp(-5.5 * dt);
     cam.position.lerp(camGoalPos, alpha);
     ctl.target.lerp(camGoalTgt, alpha);
     if (cam.position.distanceTo(camGoalPos) < 0.12 && ctl.target.distanceTo(camGoalTgt) < 0.08) camLerpActive = false;
   }
+  if (!heroFollow) _heroPrev.set(hero.x, groundY(hero.x, hero.z) + 1.0, hero.z);
 
   if (S.pev >= 0 && started && !S.over && S.t * 24 >= 6.5 && !mt) {
     mt = "ev"; evr = ""; refresh();
@@ -3060,7 +4180,15 @@ function tick(now) {
   if (fr % 8 === 0 && started) hud();
 
   ctl.update();
-  ren.render(sc, cam);
+  if (camShake > 0.01) {
+    const mag = camShake * camShake * 0.28;
+    const sx = (Math.random() - 0.5) * mag, sy = (Math.random() - 0.5) * mag;
+    cam.position.x += sx; cam.position.y += sy;
+    ren.render(sc, cam);
+    cam.position.x -= sx; cam.position.y -= sy;
+  } else {
+    ren.render(sc, cam);
+  }
 
   if (isSoftwareGl) afterDraw(() => tick(performance.now()));
   else frameId = requestAnimationFrame(tick);
