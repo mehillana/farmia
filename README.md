@@ -1,34 +1,63 @@
-# 🏔️ Farmia
+# 🏔️ Farmia — La Vall de la Dama
 
-Un poble de muntanya, un hortet i una Dama que vetlla des del cim. Cuida els veïns, escolta les seves necessitats… i decideix quines ofrenes val la pena fer.
+**Farmia** és un videojoc alpí 3D per a navegador ambientat en un poble suspès sobre un mar de núvols. Cultiva l’hortet, explora la vall, comercia amb caravanes, defensa les cases i decideix quines ofrenes fer a la Dama del cim.
 
-👉 **[Juga a Farmia aquí](https://mehillana.github.io/farmia)**
+👉 **[Juga a Farmia](https://mehillana.github.io/farmia)**
 
----
+## 🎮 Mecàniques principals
 
-## 🎮 Com es juga
+- **Hortet i estacions:** sembra les llavors, rega els bancals i collita cultius. El clima, la humitat i les quatre estacions afecten la producció.
+- **Gestió del poble:** recull llenya i pedra, mantén el foc, construeix i millora les cases i gestiona els recursos disponibles.
+- **Veïns i ocupacions:** assigna veïns a tasques i conversa amb els habitants per conèixer les seves necessitats.
+- **Mercat i caravanes:** comercia amb recursos i negocia amb visitants exteriors.
+- **Defensa:** protegeix les cases dels atacs de llops i bandits mitjançant combat i vigilància.
+- **Exploració:** camina per les muntanyes, visita el mirador i la mina i descobreix llocs importants de la vall.
+- **Dama del cim:** fes ofrenes a l’altar i accepta benediccions… o assumix-ne les conseqüències.
+- **Progressió i final:** supera els objectius de la partida i desbloqueja noves construccions i possibilitats. Al final podràs continuar en mode infinit.
 
-* **Càmera:** 🖱️ Arrossega per girar la vista i fes servir la roda del ratolí per fer zoom.
-* **Horticultura:** 🌱 Tria una llavor a la barra inferior i toca un bancal per sembrar, regar i collir.
-* **Gestió del poble:** 🌲 Talla llenya · 🏠 Encén el foc · 🏪 Comercia al mercat · 👥 Dona feina als veïns.
-* **Interacció i misteri:** 🕯️ Toca els veïns i els animals per interactuar-hi. A l'altar hi trobaràs benediccions… però recorda que tot té un preu.
+## 🕹️ Controls
 
-### 💡 Consells per sobreviure
-* 💧 **Humitat:** Els cultius només creixen si la terra està humida (quan plou o quan els regues).
-* ❄️ **Hivern:** Quan arribi el fred no es podrà sembrar, així que assegura't de tenir provisions i llenya a punt!
+| Acció | Control |
+|---|---|
+| Mou-te | `WASD` o fletxes |
+| Córrer | `Shift` |
+| Saltar | `Espai` |
+| Interactuar | `E` |
+| Atacar | `F` |
+| Curar | `Q` |
+| Seleccionar llavors | `1–6` |
+| Alternar càmera | `C` |
+| Pausa | `P` |
+| Silenciar | `M` |
+| Amagar controls | `H` |
 
----
+Amb el ratolí també pots girar i acostar o allunyar la vista.
 
-## 🛠️ Tecnologies i Crèdits
+## 💾 Partides
 
-Aquest és el meu primer videojoc, desenvolupat íntegrament per a navegador amb tecnologies web:
+El joc permet desar i continuar la partida des del menú de pausa. Els progrés i les configuracions es conserven al navegador mitjançant emmagatzematge local.
 
-* **Nucli:** HTML5, CSS3 i JavaScript.
-* **Gràfics 3D:** Desenvolupat amb llibreries de renderitzat 3D per a web (com Three.js).
-* **Tipografia:** Utilitza *Google Sans* a través de [Google Fonts](https://google.com).
+## 🛠️ Desenvolupament
 
----
+Farmia és un videojoc íntegrament per al navegador. Tot el projecte es troba principalment a [`index.html`](index.html):
+
+- HTML5 i CSS3 per a la interfície i els panells.
+- JavaScript per a la lògica, les mecàniques i el sistema de partida.
+- [Three.js](https://threejs.org/) per al món i els personatges 3D.
+- [Google Fonts](https://fonts.google.com/) per a les tipografies Google Sans i JetBrains Mono.
+- Textures, models, paisatge i efectes de so generats procedimentalment, sense necessitat d’imatges externes per a l’escenari.
+- Disseny adaptat a ordinador i dispositius mòbils.
+
+### Executar localment
+
+No cal compilar el projecte. Obre `index.html` directament o serveix la carpeta amb qualsevol servidor HTTP:
+
+```bash
+python3 -m http.server 8000
+```
+
+A continuació, obre `http://localhost:8000` al navegador.
 
 ## 📄 Llicència
 
-Aquest projecte està distribuït sota la llicència **MIT**. Consulta el fitxer `LICENSE` per a més informació.
+Aquest projecte està distribuït sota la llicència MIT. Consulta [`LICENSE`](LICENSE) per als termes complets.
