@@ -1,56 +1,73 @@
 # 🏔️ Farmia — La Vall de la Dama
 
-**Farmia** és un videojoc alpí 3D per a navegador ambientat en un poble suspès sobre un mar de núvols. Cultiva l’hortet, explora la vall, comercia amb caravanes, defensa les cases i decideix quines ofrenes fer a la Dama del cim.
+**Farmia** és una aventura alpina 3D per a navegador sobre un poble suspès sobre un mar de núvols. Guia la Batllessa entre tres barris, cuida l’hortet, comercia amb caravanes i pobles veïns, defensa la vall i decideix el destí de la Dama del cim.
 
-👉 **[Juga a Farmia](https://mehillana.github.io/farmia)**
+👉 **[Juga a Farmia](https://mehillana.github.io/farmia/)**
 
-## 🎮 Mecàniques principals
+## 🎮 Modes de joc
 
-- **Hortet i estacions:** sembra les llavors, rega els bancals i collita cultius. El clima, la humitat i les quatre estacions afecten la producció.
-- **Gestió del poble:** recull llenya i pedra, mantén el foc, construeix i millora les cases i gestiona els recursos disponibles.
-- **Veïns i ocupacions:** assigna veïns a tasques i conversa amb els habitants per conèixer les seves necessitats.
-- **Mercat i caravanes:** comercia amb recursos i negocia amb visitants exteriors.
-- **Defensa:** protegeix les cases dels atacs de llops i bandits mitjançant combat i vigilància.
-- **Exploració:** camina per les muntanyes, visita el mirador i la mina i descobreix llocs importants de la vall.
-- **Dama del cim:** fes ofrenes a l’altar i accepta benediccions… o assumix-ne les conseqüències.
-- **Progressió i final:** supera els objectius de la partida i desbloqueja noves construccions i possibilitats. Al final podràs continuar en mode infinit.
+### 🏔️ Mode Clàssic
+
+Aconsegueix que el poble prosperi sense perdre de vista els habitants i els recursos. Descobreix els camins de muntanya, conversa amb els veïns i ajuda la comunitat abans de dirigir-te al cim.
+
+### 🩸 Mode Apocalíptic
+
+Un mode més exigent inspirat en una dictadura de la Dama. Paga tributs diaris, conserva la resistència clandestina i supera les missions finals abans que l’obediència i els recursos de la vall s’esgotin.
+
+## ✨ Mecàniques principals
+
+- **Hortet i estacions:** sembra llavors, rega les parcel·les i collita cultius en les quatre estacions.
+- **Clima i temps:** el vent, la pluja, la neu i la temperatura afecten el poble i els cultius.
+- **Gestió del poble:** recull llenya i pedra, mantén el foc i construeix i millora les instal·lacions.
+- **Veïns i professions:** conversa amb els habitants i assigna’ls a tasques com pagesia, mineria, caça, pastura o defensa.
+- **Comerç i caravanes:** negocia amb altres poblacions i envia caravanes amb recursos i mercaderies.
+- **Tres barris:** explora la Plaça, el Torrent i els Hortets, cadascun amb els seus establiments i serveis.
+- **Defensa i combat:** protegeix les cases dels llops, bandits i altres criatures amb espasa, escut i habilitats especials.
+- **Exploració alpina:** travessa ponts, cims nevats, coves, torrents i la vall fins al santuari de la Dama.
+- **Progressió i construccions:** desbloqueja eines, armes, armadures, el molí, la torre de guaita i altres millores.
+- **Dama del cim:** fa ofrenes a l’altar i accepta benediccions per aconseguir avantatges permanents.
+- **Història i final:** completa el pròleg i els objectius principals per arribar a la batalla final. El mode infinit permet continuar després de la victòria.
 
 ## 🕹️ Controls
 
-| Acció | Control |
+| Acció | Teclat |
 |---|---|
-| Mou-te | `WASD` o fletxes |
+| Mou-te | `WASD` o `Fletxes` |
 | Córrer | `Shift` |
 | Saltar | `Espai` |
 | Interactuar | `E` |
-| Atacar | `F` |
+| Espasa | `F` |
+| Escut | `G` |
+| Remolí | `X` |
+| Esquiva | `R` |
+| Tret | `T` |
 | Curar | `Q` |
-| Seleccionar llavors | `1–6` |
-| Alternar càmera | `C` |
+| Llavors | `1–6` |
+| Càmera | `C` o `V` |
 | Pausa | `P` |
 | Silenciar | `M` |
 | Amagar controls | `H` |
 
-Amb el ratolí també pots girar i acostar o allunyar la vista.
+Amb el ratolí pots girar la càmera i fer zoom. La interfície també inclou un punt de navegació per presentar les accions disponibles.
 
 ## 💾 Partides
 
-El joc permet desar i continuar la partida des del menú de pausa. Els progrés i les configuracions es conserven al navegador mitjançant emmagatzematge local.
+Les partides es desaven des del menú de pausa i es conserven al navegador mitjançant emmagatzematge local.
 
-## 🛠️ Desenvolupament
+## 🛠️ Tecnologies i desenvolupament
 
-Farmia és un videojoc íntegrament per al navegador. Tot el projecte es troba principalment a [`index.html`](index.html):
+Tot el projecte es troba principalment a [`index.html`](index.html):
 
 - HTML5 i CSS3 per a la interfície i els panells.
-- JavaScript per a la lògica, les mecàniques i el sistema de partida.
+- JavaScript per a la lògica del joc, la gestió de resources i el sistema de saves.
 - [Three.js](https://threejs.org/) per al món i els personatges 3D.
 - [Google Fonts](https://fonts.google.com/) per a les tipografies Google Sans i JetBrains Mono.
-- Textures, models, paisatge i efectes de so generats procedimentalment, sense necessitat d’imatges externes per a l’escenari.
-- Disseny adaptat a ordinador i dispositius mòbils.
+- Models, textures i paisatges generats proceduralment sense una necessitat obligatòria d’imatges externes.
+- Disseny adaptat a ordinadors i dispositius mòbils.
 
 ### Executar localment
 
-No cal compilar el projecte. Obre `index.html` directament o serveix la carpeta amb qualsevol servidor HTTP:
+No cal compilar el projecte. Pots obrir `index.html` directament o iniciar un servidor HTTP:
 
 ```bash
 python3 -m http.server 8000
