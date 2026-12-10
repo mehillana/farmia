@@ -34,9 +34,26 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 var(--ui);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#float-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#float-layer,#bubble-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#bubble-layer{z-index:18}
+body[data-state="story"] #bubble-layer{z-index:55}
 .fl{position:absolute;transform:translate(-50%,-50%);font:600 13px/1 var(--mono);font-variant-numeric:tabular-nums;color:#fff7e2;text-shadow:0 2px 6px rgba(0,0,0,0.95),0 0 2px #000;white-space:nowrap;animation:flRise 1.35s cubic-bezier(0.16,1,0.3,1) forwards}
 @keyframes flRise{0%{opacity:0;transform:translate(-50%,-20%) scale(.85)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}100%{opacity:0;transform:translate(-50%,-155%) scale(1)}}
+
+/* Floating Manga Speech Bubbles */
+.speech-bubble{position:absolute;transform:translate(-50%,-100%);max-width:min(270px,68vw);padding:7px 11px 8px;border-radius:14px;background:#fffaf0;color:#1d1410;border:2.5px solid #241914;box-shadow:0 6px 18px rgba(0,0,0,0.52),0 2px 0 #241914;font:500 12.2px/1.32 var(--ui);text-align:left;pointer-events:none;transition:opacity .25s ease;animation:bubblePop .26s cubic-bezier(0.18,1.25,0.4,1)}
+.speech-bubble::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #241914}
+.speech-bubble::before{content:"";position:absolute;left:50%;bottom:-5.5px;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #fffaf0;z-index:1}
+.speech-bubble .sp-name{display:block;font:700 10.5px/1.1 var(--mono);letter-spacing:0.04em;text-transform:uppercase;color:#a8491b;margin-bottom:2px}
+.speech-bubble.hero{background:#fff8dc;border-color:#5a3710;box-shadow:0 6px 18px rgba(0,0,0,0.55),0 2px 0 #5a3710}
+.speech-bubble.hero::after{border-top-color:#5a3710}
+.speech-bubble.hero::before{border-top-color:#fff8dc}
+.speech-bubble.hero .sp-name{color:#b35c00}
+.speech-bubble.dama{background:linear-gradient(155deg,#210c2d,#15081d);color:#fce9ff;border:2.5px solid #ff5478;box-shadow:0 8px 24px rgba(170,22,68,0.65),0 2px 0 #ff5478}
+.speech-bubble.dama::after{border-top-color:#ff5478}
+.speech-bubble.dama::before{border-top-color:#180921}
+.speech-bubble.dama .sp-name{color:#ff7e9b}
+@keyframes bubblePop{0%{opacity:0;transform:translate(-50%,-82%) scale(0.76)}100%{opacity:1;transform:translate(-50%,-100%) scale(1)}}
 
 /* HUD visibility per state */
 body[data-state="title"] #top-hud,
@@ -45,6 +62,7 @@ body[data-state="title"] #log,
 body[data-state="title"] #tip,
 body[data-state="title"] #ctx-prompt,
 body[data-state="title"] #raid-bar,
+body[data-state="title"] #bubble-layer,
 body[data-state="story"] #top-hud,
 body[data-state="story"] #dock,
 body[data-state="story"] #log,
@@ -218,6 +236,7 @@ body[data-mode="apoc"] #top-hud,body[data-mode="apoc"] #dock-inner{border-color:
 <body data-state="title">
 <canvas id="c" data-testid="farmia-canvas"></canvas>
 <div id="float-layer"></div>
+<div id="bubble-layer" aria-live="polite"></div>
 
 <header id="top-hud" class="panel" aria-label="Estat del poble">
   <div id="hud-left"></div>
@@ -334,7 +353,7 @@ body[data-mode="apoc"] #top-hud,body[data-mode="apoc"] #dock-inner{border-color:
       <button type="button" id="title-lore" data-a="lore">📜 Lore</button>
       <button type="button" id="title-credits" data-a="credits">✨ Crèdits</button>
     </div>
-    <div class="hint-line">Moure's [WASD / Fletxes] · Córrer [Shift] · Saltar [Espai] · Interactuar [E] · Espasa [F] · Escut [G] · Esquiva [R]<br>Curar [Q] · Llavors [1–6] · Càmera [C] · Pausa [P] · So [M]</div>
+    <div class="hint-line">Moure's [WASD / Fletxes] · Córrer [Shift] · Saltar [Espai] · Interactuar [E] · Espasa [F] · Escut [G] · Remolí [X]<br>Esquiva [R] · Tret [T] · Curar [Q] · Llavors [1–6] · Càmera [C] · Pausa [P] · So [M]</div>
   </div>
 </div>
 
@@ -690,11 +709,66 @@ const sfx = (() => {
     horn() { tone(165, 220, 0.28, "sawtooth", 0.08); tone(220, 196, 0.35, "sawtooth", 0.07, 0.18); },
     thunder() { tone(78, 36, 0.55, "sawtooth", 0.08); tone(58, 28, 0.72, "triangle", 0.09, 0.08); },
     storyReveal() { tone(392, 523, 0.32, "triangle", 0.08); tone(523, 659, 0.42, "sine", 0.08, 0.12); tone(784, 1046, 0.65, "sine", 0.07, 0.24); },
+    damaVoice(mood = "regal") {
+      const c = ensure(); if (!c) return;
+      const now = c.currentTime;
+      const notes = mood === "defeat" ? [392, 311, 233] : mood === "angry" ? [330, 415, 294] : [311, 370, 466];
+      notes.forEach((f, idx) => {
+        const t = now + idx * 0.11;
+        const o1 = c.createOscillator(), o2 = c.createOscillator(), filt = c.createBiquadFilter(), g = c.createGain();
+        o1.type = "sawtooth"; o2.type = "triangle";
+        o1.frequency.setValueAtTime(f, t);
+        o2.frequency.setValueAtTime(f * 2.01, t);
+        o1.frequency.exponentialRampToValueAtTime(Math.max(120, f * (mood === "defeat" ? 0.72 : 0.94)), t + 0.36);
+        filt.type = "bandpass";
+        filt.frequency.setValueAtTime(mood === "angry" ? 860 : 620, t);
+        filt.frequency.exponentialRampToValueAtTime(420, t + 0.34);
+        filt.Q.value = 3.2;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.085, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        o1.connect(filt); o2.connect(filt); filt.connect(g); g.connect(c.destination);
+        o1.start(t); o2.start(t); o1.stop(t + 0.4); o2.stop(t + 0.4);
+      });
+      tone(mood === "defeat" ? 261 : 880, mood === "defeat" ? 196 : 1174, 0.42, "sine", 0.045, 0.05);
+    },
     ach() { tone(523, 523, 0.11, "triangle", 0.08); tone(659, 659, 0.11, "triangle", 0.08, 0.09); tone(784, 1046, 0.25, "triangle", 0.09, 0.18); }
   };
 })();
 
+let lastDamaSpeakAt = 0;
+function stopDamaSpeech() {
+  try {
+    if (window.speechSynthesis && window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+  } catch (e) {}
+}
+function damaSpeak(text, mood = "regal", force = false) {
+  if (!text || sfx.muted) return;
+  const now = performance.now();
+  if (!force && now - lastDamaSpeakAt < 900) return;
+  lastDamaSpeakAt = now;
+  sfx.damaVoice(mood);
+  try {
+    const ss = window.speechSynthesis;
+    if (!ss || typeof SpeechSynthesisUtterance === "undefined") return;
+    ss.cancel();
+    const ut = new SpeechSynthesisUtterance(String(text).replace(/[👑❄️🩸🕯️💎🔮⚔️🔥]/g, ""));
+    ut.lang = "ca-ES";
+    const voices = ss.getVoices ? ss.getVoices() : [];
+    const pick = voices.find(v => /ca[-_]/i.test(v.lang))
+      || voices.find(v => /es[-_]/i.test(v.lang) && /female|monica|laura|lucia|helena|elena/i.test(v.name))
+      || voices.find(v => /es[-_]/i.test(v.lang))
+      || voices.find(v => /female|woman|samantha|victoria|alice/i.test(v.name));
+    if (pick) ut.voice = pick;
+    ut.pitch = mood === "defeat" ? 0.66 : mood === "angry" ? 0.92 : 0.78;
+    ut.rate = mood === "defeat" ? 0.82 : 0.94;
+    ut.volume = 0.95;
+    ss.speak(ut);
+  } catch (e) {}
+}
+
 const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9, flatShading: true, envMapIntensity: 0.35 }, o));
+const Ms = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.46, metalness: 0.04, flatShading: false, envMapIntensity: 0.48 }, o));
 function box(w, h, d, c, x, y, z, par, sh = true, extra = {}) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, extra));
   m.position.set(x, y, z);
@@ -2210,117 +2284,195 @@ inter.push(dog);
 
 // Playable Heroine Avatar ("La Batllessa de Farmia" — Alpine Ranger & Warden)
 const pm = (par, geo, col, x, y, z) => { const m = new THREE.Mesh(geo, M(col)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+const pms = (par, geo, col, x, y, z, o = {}) => { const m = new THREE.Mesh(geo, Ms(col, o)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
 const pv = (par, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); par.add(q); return q; };
 
-function makeFaceDetails(headGrp, eyeCol = 0x2c6e49, browCol = 0x3b2214, r = 0.185) {
+const cHex = c => new THREE.Color(c).convertSRGBToLinear();
+
+function makeFaceDetails(headGrp, eyeCol = 0x09070c, browCol = 0x1e110c, r = 0.25, opts = {}) {
+  const icy = !!opts.icy, angry = !!opts.angry;
+  const lipCol = cHex(opts.lipCol || (icy ? 0x76243b : 0x9e544b));
+  const eCol = cHex(eyeCol), bCol = cHex(browCol);
   [-1, 1].forEach(s => {
-    const scl = pm(headGrp, new THREE.SphereGeometry(r * 0.175, 8, 6), 0xfaf7f2, s * r * 0.36, r * 0.08, r * 0.84);
-    scl.scale.set(1.0, 1.15, 0.55);
-    pm(headGrp, new THREE.SphereGeometry(r * 0.115, 7, 6), eyeCol, s * r * 0.36, r * 0.08, r * 0.89);
-    pm(headGrp, new THREE.SphereGeometry(r * 0.065, 6, 6), 0x121010, s * r * 0.36, r * 0.08, r * 0.935);
-    const br = pm(headGrp, new THREE.BoxGeometry(r * 0.34, r * 0.065, r * 0.08), browCol, s * r * 0.36, r * 0.27, r * 0.88);
-    br.rotation.z = -s * 0.09;
-    const ch = pm(headGrp, new THREE.SphereGeometry(r * 0.17, 7, 6), 0xe68a7e, s * r * 0.56, -r * 0.14, r * 0.72);
-    ch.scale.set(1.1, 0.65, 0.45);
+    // Crisp, non-cheesy anime dot eyes ("ulls de punts")
+    const ex = s * r * 0.34;
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(r * 0.118, 14, 12),
+      angry
+        ? new THREE.MeshStandardMaterial({ color: eCol, emissive: eCol, emissiveIntensity: icy ? 0.65 : 0.28, roughness: 0.28, envMapIntensity: 0.12 })
+        : new THREE.MeshStandardMaterial({ color: eCol, roughness: 0.36, metalness: 0.0, envMapIntensity: 0.08 })
+    );
+    dot.scale.set(0.84, 1.34, 0.42);
+    dot.position.set(ex, -r * 0.035, r * 0.91);
+    headGrp.add(dot);
+
+    // Clean, expressive thin eyebrow
+    const br = pms(headGrp, new THREE.CylinderGeometry(r * 0.016, r * 0.014, r * 0.21, 8), bCol, ex, r * 0.22, r * 0.905, { roughness: 0.85, envMapIntensity: 0.12 });
+    br.rotation.z = Math.PI / 2 + (angry ? s * 0.30 : -s * 0.08);
+
+    // Very subtle natural cheek warmth (non-cheesy)
+    if (!angry && !icy) {
+      const ch = new THREE.Mesh(
+        new THREE.SphereGeometry(r * 0.084, 10, 8),
+        new THREE.MeshBasicMaterial({ color: cHex(0xe48e7c), transparent: true, opacity: 0.14 })
+      );
+      ch.scale.set(1.2, 0.44, 0.28);
+      ch.position.set(s * r * 0.49, -r * 0.185, r * 0.805);
+      headGrp.add(ch);
+    }
   });
-  pm(headGrp, new THREE.SphereGeometry(r * 0.14, 7, 6), 0xebba94, 0, -r * 0.05, r * 0.94);
-  pm(headGrp, new THREE.BoxGeometry(r * 0.26, r * 0.065, r * 0.08), 0xc4645c, 0, -r * 0.31, r * 0.88);
+  // Clean nose dot & restrained anime line mouth
+  pms(headGrp, new THREE.SphereGeometry(r * 0.024, 8, 6), cHex(icy ? 0xe4d2de : 0xe09f80), 0, -r * 0.135, r * 0.96, { roughness: 0.65, envMapIntensity: 0.12 });
+  const mouth = pms(headGrp, new THREE.CylinderGeometry(r * 0.014, r * 0.014, r * 0.095, 8), lipCol, 0, -r * 0.285, r * 0.915, { roughness: 0.72, envMapIntensity: 0.12 });
+  mouth.rotation.z = Math.PI / 2;
+}
+
+function addAnimeHair(headGrp, r, hairCol, hiCol = hairCol, opts = {}) {
+  const hc = cHex(hairCol), hci = cHex(hiCol);
+  const matOpt = { roughness: 0.86, metalness: 0.0, envMapIntensity: 0.12 };
+  // Matte hair dome tilted backward (-0.46 rad) so front hairline sits ABOVE brows while back wraps skull down to nape
+  const dome = pms(headGrp, new THREE.SphereGeometry(r * 1.055, 22, 18, 0, 6.283, 0, 1.72), hc, 0, r * 0.04, -r * 0.04, matOpt);
+  dome.rotation.x = -0.46;
+
+  // Clean scalloped anime fringe hanging naturally from the hairline onto upper forehead (same rich shade, zero spotted bumps)
+  const bangSpecs = opts.parted
+    ? [[-0.42, 0.56, 0.16], [-0.21, 0.48, 0.08], [0.02, 0.36, -0.02], [0.23, 0.48, -0.08], [0.43, 0.56, -0.16]]
+    : [[-0.36, 0.52, 0.15], [-0.12, 0.44, 0.05], [0.12, 0.44, -0.05], [0.36, 0.52, -0.15]];
+  bangSpecs.forEach(([bxFactor, lenMult, tiltZ]) => {
+    const bx = bxFactor * r;
+    const zCurve = Math.sqrt(Math.max(0.32, 1 - bxFactor * bxFactor * 0.78));
+    const b = pms(
+      headGrp,
+      new THREE.SphereGeometry(r * 0.19, 12, 10),
+      hc,
+      bx, r * 0.31, r * 0.79 * zCurve,
+      matOpt
+    );
+    b.scale.set(0.84, 1.05 * (lenMult / 0.48), 0.36);
+    b.rotation.z = tiltZ;
+    b.rotation.x = 0.10;
+  });
+
+  // Soft cheek-framing side locks anchored cleanly into temple
+  if (opts.sideLocks !== false) {
+    [-1, 1].forEach(s => {
+      const lock = pms(headGrp, new THREE.SphereGeometry(r * 0.18, 12, 10), hc, s * r * 0.85, -r * 0.42, r * 0.25, matOpt);
+      lock.scale.set(0.48, 2.45, 0.52);
+      lock.rotation.z = s * 0.06;
+    });
+  }
+
+  // Optional cascading long back hair group (for sway animation & clean drape behind shoulders/cloak)
+  if (opts.long) {
+    const backGrp = pv(headGrp, 0, r * 0.05, -r * 0.62);
+    const lenScale = opts.extraLong ? 1.24 : 1.0;
+    if (opts.claspCol) {
+      pms(backGrp, new THREE.CylinderGeometry(r * 0.22, r * 0.22, r * 0.14, 14), cHex(opts.claspCol), 0, r * 0.08, -r * 0.18, { metalness: 0.65, roughness: 0.3 });
+    }
+    const curtain = pms(backGrp, new THREE.SphereGeometry(r * 0.88, 18, 14), hc, 0, -r * 1.15 * lenScale, -r * 0.14, matOpt);
+    curtain.scale.set(1.02, 1.85 * lenScale, 0.36);
+    curtain.rotation.x = 0.06;
+    [-0.58, -0.28, 0, 0.28, 0.58].forEach((sx, si) => {
+      const strand = pms(
+        backGrp,
+        new THREE.SphereGeometry(r * 0.28, 12, 10),
+        si % 2 ? hci : hc,
+        sx * r, -r * (2.25 - Math.abs(sx) * 0.35) * lenScale, -r * (0.20 + (si === 2 ? 0.05 : 0)),
+        matOpt
+      );
+      strand.scale.set(0.68, 2.25 * lenScale, 0.42);
+      strand.rotation.z = -sx * 0.14;
+      strand.rotation.x = 0.08;
+    });
+    return backGrp;
+  }
+  return null;
 }
 
 const heroGroup = new THREE.Group();
-addShadowDisc(heroGroup, 0.46, 0.02);
+addShadowDisc(heroGroup, 0.44, 0.02);
 const heroRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.46, 0.56, 24),
+  new THREE.RingGeometry(0.44, 0.54, 24),
   new THREE.MeshBasicMaterial({ color: 0xe8b04a, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
 );
 heroRing.rotation.x = -Math.PI / 2; heroRing.position.y = 0.03;
 heroGroup.add(heroRing);
 
+// Clean Non-Cheesy Anime Heroine ("La Batllessa"): Long Dark Brunette Hair + Dot Eyes + Alpine Ranger-Knight Gear
 const heroBody = pv(heroGroup, 0, 0, 0);
-// Tailored alpine bodice, flared riding skirt, cream shirt collar & leather belt
-pm(heroBody, new THREE.CylinderGeometry(0.17, 0.15, 0.36, 12), 0x9b282b, 0, 0.95, 0); // fitted garnet bodice
-pm(heroBody, new THREE.CylinderGeometry(0.19, 0.39, 0.42, 14), 0x7f2023, 0, 0.63, 0); // flared alpine skirt
-pm(heroBody, new THREE.CylinderGeometry(0.195, 0.395, 0.055, 14), 0xe6dcc8, 0, 0.44, 0); // skirt hem trim
-pm(heroBody, new THREE.CylinderGeometry(0.15, 0.20, 0.10, 10), 0xf3ead8, 0, 1.13, 0.02); // cream collar
-const heroChest = pm(heroBody, new THREE.BoxGeometry(0.32, 0.31, 0.28), 0x4c4036, 0, 0.95, 0.025); // cuirass / corset plate
-heroChest.material.metalness = 0.38; heroChest.material.roughness = 0.45;
-pm(heroBody, new THREE.CylinderGeometry(0.24, 0.27, 0.11, 12), 0xeae4d6, 0, 1.15, 0); // warm alpine fur shawl collar
-pm(heroBody, new THREE.CylinderGeometry(0.205, 0.215, 0.07, 12), 0x3b2718, 0, 0.77, 0); // cinched waist belt
-pm(heroBody, new THREE.BoxGeometry(0.095, 0.085, 0.05), 0xe8b04a, 0, 0.77, 0.20).material.metalness = 0.78; // gold buckle
-pm(heroBody, new THREE.BoxGeometry(0.12, 0.14, 0.10), 0x5c3c20, 0.22, 0.67, 0.06); // belt pouch
+const clothOpt = { roughness: 0.86, metalness: 0.0, envMapIntensity: 0.14 };
+pms(heroBody, new THREE.CylinderGeometry(0.142, 0.128, 0.26, 18), cHex(0xe8dfd0), 0, 0.68, 0, clothOpt); // warm ivory tunic
+pms(heroBody, new THREE.CylinderGeometry(0.145, 0.33, 0.32, 20), cHex(0x1b202e), 0, 0.44, 0, clothOpt); // deep midnight slate skirt
+pms(heroBody, new THREE.CylinderGeometry(0.148, 0.336, 0.048, 20), cHex(0x6b1826), 0, 0.30, 0, clothOpt); // dark burgundy hem
+const heroChest = pms(heroBody, new THREE.CylinderGeometry(0.156, 0.146, 0.23, 16), cHex(0x382f2b), 0, 0.66, 0.008, { metalness: 0.08, roughness: 0.80, envMapIntensity: 0.14 }); // alpine cuirass
+pms(heroBody, new THREE.CylinderGeometry(0.165, 0.175, 0.052, 16), cHex(0x2d1d15), 0, 0.55, 0, clothOpt); // leather belt
+pms(heroBody, new THREE.SphereGeometry(0.044, 10, 8), cHex(0xd8a642), 0, 0.55, 0.168, { metalness: 0.7, roughness: 0.28 }); // brass buckle
+pms(heroBody, new THREE.SphereGeometry(0.060, 10, 8), cHex(0x4f2e1c), 0.175, 0.47, 0.06, clothOpt).scale.set(0.85, 1.0, 0.65);
 
-const heroCape = pv(heroBody, 0, 1.13, -0.16);
-pm(heroCape, new THREE.BoxGeometry(0.46, 0.70, 0.05), 0xc85224, 0, -0.35, -0.04); // flowing vermilion cape
-pm(heroCape, new THREE.BoxGeometry(0.48, 0.09, 0.06), 0xeae4d6, 0, -0.02, -0.04); // fur trim
+// Cloak properly oriented behind shoulders (theta = Math.PI => -Z back)
+const heroCape = pv(heroBody, 0, 0.80, -0.03);
+pms(heroCape, new THREE.CylinderGeometry(0.16, 0.265, 0.42, 16, 1, true, Math.PI * 0.56, Math.PI * 0.88), cHex(0x611724), 0, -0.21, -0.02, Object.assign({ side: THREE.DoubleSide }, clothOpt));
+pms(heroCape, new THREE.CylinderGeometry(0.172, 0.190, 0.070, 16), cHex(0x2b201e), 0, -0.01, -0.01, clothOpt);
 const heroPauldrons = [-1, 1].map(s => {
-  const p = pm(heroBody, new THREE.SphereGeometry(0.12, 8, 6), 0x626b75, s * 0.26, 1.11, 0);
-  p.scale.set(1.05, 0.75, 1.0); p.material.metalness = 0.55; p.material.roughness = 0.38;
+  const p = pms(heroBody, new THREE.SphereGeometry(0.086, 12, 10), cHex(0x4d5662), s * 0.215, 0.785, 0, { metalness: 0.48, roughness: 0.42, envMapIntensity: 0.28 });
+  p.scale.set(1.0, 0.72, 0.95);
   return p;
 });
 
 const heroLegs = [-1, 1].map(s => {
-  const p = pv(heroBody, s * 0.095, 0.50, 0);
-  pm(p, new THREE.CylinderGeometry(0.068, 0.056, 0.44, 8), 0x352b22, 0, -0.22, 0);
-  pm(p, new THREE.BoxGeometry(0.14, 0.13, 0.22), 0x24180f, 0, -0.44, 0.03);
-  pm(p, new THREE.CylinderGeometry(0.078, 0.072, 0.08, 8), 0xdad1c0, 0, -0.34, 0.01); // fur boot cuff
+  const p = pv(heroBody, s * 0.078, 0.34, 0);
+  pms(p, new THREE.CylinderGeometry(0.050, 0.044, 0.15, 12), cHex(0x23242c), 0, -0.06, 0, clothOpt); // dark charcoal tights
+  pms(p, new THREE.CylinderGeometry(0.052, 0.046, 0.15, 12), cHex(0x331f16), 0, -0.18, 0, clothOpt); // leather boots
+  pms(p, new THREE.CylinderGeometry(0.058, 0.058, 0.032, 12), cHex(0x5c3c24), 0, -0.11, 0, clothOpt);
+  pms(p, new THREE.SphereGeometry(0.076, 12, 10), cHex(0x20130e), 0, -0.29, 0.025, clothOpt).scale.set(0.92, 0.75, 1.32);
   return p;
 });
 
 const heroArms = [-1, 1].map(s => {
-  const p = pv(heroBody, s * 0.265, 1.09, 0);
-  pm(p, new THREE.SphereGeometry(0.068, 8, 6), 0x9b282b, 0, -0.01, 0); // rounded shoulder
-  pm(p, new THREE.CylinderGeometry(0.054, 0.044, 0.34, 8), 0x9b282b, 0, -0.18, 0); // sleeve
-  pm(p, new THREE.CylinderGeometry(0.050, 0.046, 0.12, 8), 0x3b2718, 0, -0.35, 0); // leather bracer
-  pm(p, new THREE.SphereGeometry(0.055, 8, 6), 0xf2c8a2, 0, -0.44, 0); // hand
+  const p = pv(heroBody, s * 0.205, 0.77, 0);
+  pms(p, new THREE.SphereGeometry(0.058, 12, 10), cHex(0xe8dfd0), 0, -0.02, 0, clothOpt);
+  pms(p, new THREE.CylinderGeometry(0.042, 0.036, 0.21, 12), cHex(0xe8dfd0), 0, -0.14, 0, clothOpt);
+  pms(p, new THREE.CylinderGeometry(0.044, 0.040, 0.08, 12), cHex(0x382f2b), 0, -0.24, 0, clothOpt);
+  pms(p, new THREE.SphereGeometry(0.050, 12, 10), cHex(0xf4d2bc), 0, -0.30, 0, { roughness: 0.64, envMapIntensity: 0.14 });
   return p;
 });
 
-// Shield on left arm
-const heroShield = pv(heroArms[0], -0.10, -0.27, 0.08);
+const heroShield = pv(heroArms[0], -0.09, -0.20, 0.07);
 heroShield.rotation.y = -Math.PI / 2;
-const heroShieldRim = pm(heroShield, new THREE.CylinderGeometry(0.27, 0.27, 0.05, 12), 0x9aa4b2, 0, 0, 0);
+const heroShieldRim = pms(heroShield, new THREE.CylinderGeometry(0.22, 0.22, 0.040, 18), cHex(0x7e8896), 0, 0, 0, { metalness: 0.62, roughness: 0.34 });
 heroShieldRim.rotation.x = Math.PI / 2;
-heroShieldRim.material.metalness = 0.65;
-const shieldFace = pm(heroShield, new THREE.CylinderGeometry(0.21, 0.21, 0.06, 12), 0x8c2e24, 0, 0, 0);
+const shieldFace = pms(heroShield, new THREE.CylinderGeometry(0.17, 0.17, 0.050, 18), cHex(0x5e1824), 0, 0, 0, clothOpt);
 shieldFace.rotation.x = Math.PI / 2;
-pm(heroShield, new THREE.OctahedronGeometry(0.062, 0), 0xe8b04a, 0, 0, 0.04).material.metalness = 0.7;
+pms(heroShield, new THREE.OctahedronGeometry(0.052, 0), cHex(0xe0ae46), 0, 0, 0.04, { metalness: 0.7 });
 
-// Neck, Sculpted Female Face, Auburn Hair, Swinging Braided Ponytail & Feathered Hat
-pm(heroBody, new THREE.CylinderGeometry(0.066, 0.076, 0.14, 8), 0xf2c8a2, 0, 1.23, 0);
-const heroHead = pv(heroBody, 0, 1.39, 0);
-pm(heroHead, new THREE.SphereGeometry(0.195, 14, 12), 0xf2c8a2, 0, 0, 0);
-makeFaceDetails(heroHead, 0x2a7a54, 0x4b2412, 0.195);
-// Chestnut-auburn parted hair crown + side framing bangs
-pm(heroHead, new THREE.SphereGeometry(0.208, 12, 10, 0, 6.283, 0, 1.85), 0x5c2c16, 0, 0.025, -0.015);
+// Smooth Anime Head + Long Dark Brunette Hair + Crisp Black Dot Eyes ("Ulls de Punts")
+pms(heroBody, new THREE.CylinderGeometry(0.048, 0.056, 0.09, 12), cHex(0xf4d2bc), 0, 0.87, 0, { roughness: 0.64, envMapIntensity: 0.14 });
+const heroHead = pv(heroBody, 0, 1.09, 0);
+const heroSkull = pms(heroHead, new THREE.SphereGeometry(0.292, 24, 20), cHex(0xf6d5bf), 0, 0, 0, { roughness: 0.64, metalness: 0.0, envMapIntensity: 0.14 });
+heroSkull.scale.set(1.04, 0.96, 0.98);
 [-1, 1].forEach(s => {
-  const lock = pm(heroHead, new THREE.CylinderGeometry(0.045, 0.032, 0.24, 8), 0x5c2c16, s * 0.155, -0.05, 0.075);
-  lock.rotation.z = s * 0.16;
-  const bang = pm(heroHead, new THREE.SphereGeometry(0.09, 8, 6), 0x5c2c16, s * 0.08, 0.13, 0.13);
-  bang.scale.set(1.15, 0.62, 0.75);
+  pms(heroHead, new THREE.SphereGeometry(0.042, 10, 8), cHex(0xf0ccb4), s * 0.285, -0.03, -0.01, { roughness: 0.64, envMapIntensity: 0.14 }).scale.set(0.55, 0.95, 0.78);
 });
-// Articulated swinging braided ponytail
-const heroPonytail = pv(heroHead, 0, 0.03, -0.18);
-pm(heroPonytail, new THREE.TorusGeometry(0.045, 0.014, 6, 10), 0xe8b04a, 0, 0, -0.01);
-pm(heroPonytail, new THREE.SphereGeometry(0.068, 8, 6), 0x5c2c16, 0, -0.06, -0.03);
-pm(heroPonytail, new THREE.SphereGeometry(0.058, 8, 6), 0x5c2c16, 0, -0.16, -0.05);
-pm(heroPonytail, new THREE.SphereGeometry(0.046, 8, 6), 0x5c2c16, 0, -0.25, -0.07);
-pm(heroPonytail, new THREE.ConeGeometry(0.038, 0.09, 6), 0x48210f, 0, -0.33, -0.08).rotation.x = Math.PI;
+makeFaceDetails(heroHead, 0x09070c, 0x1e110c, 0.292);
 
-// Toggleable feathered ranger hat
-const heroHat = pv(heroHead, 0, 0.13, 0);
-pm(heroHat, new THREE.CylinderGeometry(0.30, 0.33, 0.035, 14), 0x26392a, 0, 0, 0); // wide ranger brim
-pm(heroHat, new THREE.CylinderGeometry(0.21, 0.215, 0.055, 12), 0xe8b04a, 0, 0.03, 0); // gold hatband
-pm(heroHat, new THREE.ConeGeometry(0.205, 0.26, 10), 0x2b4030, 0, 0.15, 0);
-pm(heroHat, new THREE.BoxGeometry(0.042, 0.25, 0.042), 0xf4c556, 0.16, 0.18, -0.02).rotation.z = -0.38;
+const BRUNETTE = 0x1b0e09;
+const BRUNETTE_HI = 0x2b160f;
+const heroPonytail = addAnimeHair(heroHead, 0.292, BRUNETTE, BRUNETTE_HI, { parted: true, long: true, extraLong: true, claspCol: 0xd4a43b });
+
+// Sleek Dark Charcoal-Burgundy Scout Beret seated naturally on crown
+const heroHat = pv(heroHead, -0.125, 0.262, -0.02);
+heroHat.rotation.z = 0.24;
+pms(heroHat, new THREE.SphereGeometry(0.128, 16, 12), cHex(0x242734), 0, 0.015, 0, clothOpt).scale.set(1.14, 0.44, 1.14);
+pms(heroHat, new THREE.CylinderGeometry(0.106, 0.11, 0.028, 14), cHex(0x5c1824), 0, -0.02, 0, clothOpt);
+pms(heroHat, new THREE.SphereGeometry(0.024, 10, 8), cHex(0xdca844), 0.075, 0.035, 0.075, { metalness: 0.65 });
 
 // Detailed Crossguard Sword on right arm
-const heroWeapon = pv(heroArms[1], 0, -0.44, 0.08);
-pm(heroWeapon, new THREE.BoxGeometry(0.048, 0.21, 0.048), 0x5c3c20, 0, 0.06, 0.12).rotation.x = 0.7;
-const heroGuard = pm(heroWeapon, new THREE.BoxGeometry(0.22, 0.042, 0.058), 0xe8b04a, 0, 0.14, 0.17);
-heroGuard.rotation.x = 0.7; heroGuard.material.metalness = 0.75;
-const heroBlade = pm(heroWeapon, new THREE.BoxGeometry(0.072, 0.82, 0.03), 0xd4dde6, 0, 0.44, 0.38);
+const heroWeapon = pv(heroArms[1], 0, -0.30, 0.07);
+pms(heroWeapon, new THREE.CylinderGeometry(0.024, 0.024, 0.20, 10), 0x5c3c20, 0, 0.05, 0.11).rotation.x = 0.7;
+const heroGuard = pms(heroWeapon, new THREE.BoxGeometry(0.22, 0.042, 0.058), 0xe8b04a, 0, 0.13, 0.16, { metalness: 0.78 });
+heroGuard.rotation.x = 0.7;
+const heroBlade = pms(heroWeapon, new THREE.BoxGeometry(0.076, 0.82, 0.030), 0xd4dde6, 0, 0.43, 0.37, { metalness: 0.88, roughness: 0.16 });
 heroBlade.rotation.x = 0.7;
-heroBlade.material.metalness = 0.88; heroBlade.material.roughness = 0.18;
 
 function heroGearVisible(on) {
   heroHat.visible = on;
@@ -2332,60 +2484,75 @@ function heroGearVisible(on) {
 }
 
 const heroSlashArc = new THREE.Mesh(
-  new THREE.RingGeometry(0.92, 2.25, 18, 1, -1.1, 2.2),
+  new THREE.RingGeometry(0.92, 2.35, 22, 1, -1.15, 2.3),
   new THREE.MeshBasicMaterial({ color: 0xffd670, side: THREE.DoubleSide, transparent: true, opacity: 0 })
 );
 heroSlashArc.rotation.x = -Math.PI / 2;
-heroSlashArc.position.set(0, 0.96, 0.22);
+heroSlashArc.position.set(0, 0.75, 0.22);
 heroGroup.add(heroSlashArc);
 
 const heroSpinRing = new THREE.Mesh(
-  new THREE.RingGeometry(1.1, 3.2, 28),
-  new THREE.MeshBasicMaterial({ color: 0x74d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+  new THREE.RingGeometry(1.0, 3.6, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0 })
 );
 heroSpinRing.rotation.x = -Math.PI / 2;
-heroSpinRing.position.set(0, 0.75, 0);
+heroSpinRing.position.set(0, 0.28, 0);
 heroGroup.add(heroSpinRing);
 
-heroGroup.position.set(0, H(0, 1.2), 1.2);
+heroGroup.position.set(-1.45, H(-1.45, 1.45), 1.45);
 sc.add(heroGroup);
 
 const hero = {
-  x: 0, z: 1.2, yOff: 0, vy: 0, vx: 0, vz: 0,
+  x: -1.45, z: 1.45, yOff: 0, vy: 0, vx: 0, vz: 0,
   hp: 100, maxHp: 100, stamina: 100,
   grounded: true, facing: 0, swingT: 0, cd: 0, hurtT: 0, squash: 1,
-  combo: 0, comboT: 0, dashT: 0, dashCd: 0, bashCd: 0, shotCd: 0, iframeT: 0, spinT: 0, bashT: 0,
+  combo: 0, comboT: 0, dashT: 0, dashCd: 0, bashCd: 0, shotCd: 0, spinCd: 0, iframeT: 0, spinT: 0, bashT: 0,
   act: null
 };
 
-// Raiders Pool (5 Distinct Archetypes: Llop, Bandit, Gòlem, Espectre de Gel, Rei Gòlem)
-const MAX_RAIDERS = 8;
+// Raiders Pool (9 Archetypes: Llop, Llop de Gel, Bandit, Gòlem, Espectre, Mag d'Ombra, Cavaller Fosc, Rei Gòlem, Dama de les Neus)
+const MAX_RAIDERS = 10;
 const raiders = [];
 for (let i = 0; i < MAX_RAIDERS; i++) {
   const g = new THREE.Group();
   addShadowDisc(g, 0.58, 0.02);
-  // Wolf body (shown for "wolf")
+  // Wolf body (wolf)
   const wolfParts = new THREE.Group();
-  box(0.92, 0.44, 0.36, 0x454952, 0, 0.52, 0, wolfParts);
-  box(0.36, 0.28, 0.28, 0x383b42, 0.54, 0.72, 0, wolfParts);
+  pms(wolfParts, new THREE.SphereGeometry(0.32, 12, 10), 0x454952, 0, 0.52, 0).scale.set(1.5, 0.72, 0.65);
+  pms(wolfParts, new THREE.SphereGeometry(0.22, 12, 10), 0x383b42, 0.48, 0.70, 0);
   [-1, 1].forEach(z => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd028 }));
-    eye.position.set(0.7, 0.77, z * 0.09); wolfParts.add(eye);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd028 }));
+    eye.position.set(0.65, 0.75, z * 0.09); wolfParts.add(eye);
+    pms(wolfParts, new THREE.ConeGeometry(0.06, 0.16, 8), 0x383b42, 0.42, 0.90, z * 0.11);
   });
-  [[-0.28, 0.12], [-0.28, -0.12], [0.28, 0.12], [0.28, -0.12]].forEach(([a, b]) => box(0.08, 0.34, 0.08, 0x2a2c32, a, 0.17, b, wolfParts));
+  [[-0.28, 0.12], [-0.28, -0.12], [0.28, 0.12], [0.28, -0.12]].forEach(([a, b]) => pms(wolfParts, new THREE.CylinderGeometry(0.045, 0.036, 0.34, 8), 0x2a2c32, a, 0.17, b));
   g.add(wolfParts);
 
-  // Bandit body (ranged kiter)
+  // Frost Wolf (frostwolf — fast crystalline snow wolf)
+  const frostWolfParts = new THREE.Group();
+  pms(frostWolfParts, new THREE.SphereGeometry(0.34, 14, 12), 0xdcf4ff, 0, 0.54, 0, { roughness: 0.3 }).scale.set(1.55, 0.76, 0.68);
+  pms(frostWolfParts, new THREE.SphereGeometry(0.23, 14, 12), 0xb8e8ff, 0.50, 0.72, 0);
+  [-1, 1].forEach(z => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38e8ff }));
+    eye.position.set(0.68, 0.77, z * 0.09); frostWolfParts.add(eye);
+    const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), M(0x70d6ff, { emissive: 0x2692e0, emissiveIntensity: 0.9 }));
+    sp.position.set(0.12, 0.84, z * 0.14); frostWolfParts.add(sp);
+  });
+  [[-0.28, 0.13], [-0.28, -0.13], [0.28, 0.13], [0.28, -0.13]].forEach(([a, b]) => pms(frostWolfParts, new THREE.CylinderGeometry(0.048, 0.038, 0.36, 8), 0x8cc8e8, a, 0.18, b));
+  frostWolfParts.visible = false;
+  g.add(frostWolfParts);
+
+  // Bandit body (smooth anime outlaw)
   const banditParts = new THREE.Group();
-  pm(banditParts, new THREE.CylinderGeometry(0.22, 0.29, 0.7, 8), 0x382b2e, 0, 0.82, 0);
-  pm(banditParts, new THREE.SphereGeometry(0.18, 10, 8), 0xd8b290, 0, 1.34, 0);
-  pm(banditParts, new THREE.ConeGeometry(0.22, 0.26, 7), 0x7d1e1e, 0, 1.54, 0);
-  pm(banditParts, new THREE.BoxGeometry(0.24, 0.08, 0.06), 0x1a1414, 0, 1.33, 0.16);
-  pm(banditParts, new THREE.TorusGeometry(0.34, 0.03, 6, 12, Math.PI), 0x5c3e24, 0.26, 1.0, 0.22).rotation.z = -Math.PI / 2;
+  pms(banditParts, new THREE.CylinderGeometry(0.20, 0.27, 0.56, 14), 0x382b2e, 0, 0.62, 0);
+  pms(banditParts, new THREE.SphereGeometry(0.25, 18, 16), 0xf4cfb8, 0, 1.10, 0);
+  makeFaceDetails(banditParts, 0xd9382c, 0x221614, 0.25, { angry: true });
+  pms(banditParts, new THREE.ConeGeometry(0.28, 0.30, 14), 0x8c2222, 0, 1.34, 0);
+  pms(banditParts, new THREE.TorusGeometry(0.32, 0.03, 8, 14, Math.PI), 0x5c3e24, 0.26, 0.85, 0.22).rotation.z = -Math.PI / 2;
   banditParts.visible = false;
   g.add(banditParts);
 
-  // Stone Golem / Brute (heavy charger)
+  // Stone Golem / Brute
   const golemParts = new THREE.Group();
   box(1.1, 1.25, 0.82, 0x35313a, 0, 1.05, 0, golemParts, true, { map: texStone, roughness: 0.92 });
   box(0.55, 0.5, 0.52, 0x2b2730, 0, 1.9, 0.06, golemParts, true, { map: texStone });
@@ -2402,19 +2569,47 @@ for (let i = 0; i < MAX_RAIDERS; i++) {
 
   // Ice Wraith (floating glacial caster)
   const wraithParts = new THREE.Group();
-  const wBody = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.45, 7), M(0x528db8, { emissive: 0x164468, emissiveIntensity: 0.55, transparent: true, opacity: 0.9 }));
+  const wBody = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.45, 14), Ms(0x528db8, { emissive: 0x164468, emissiveIntensity: 0.55, transparent: true, opacity: 0.9 }));
   wBody.position.y = 1.05; wBody.rotation.x = Math.PI; wraithParts.add(wBody);
-  pm(wraithParts, new THREE.SphereGeometry(0.22, 8, 8), 0xd8f3ff, 0, 1.72, 0);
+  pms(wraithParts, new THREE.SphereGeometry(0.25, 16, 14), 0xd8f3ff, 0, 1.72, 0);
   [-1, 1].forEach(sx => {
-    const we = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0x74f2ff }));
-    we.position.set(sx * 0.08, 1.74, 0.19); wraithParts.add(we);
+    const we = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), new THREE.MeshBasicMaterial({ color: 0x74f2ff }));
+    we.position.set(sx * 0.09, 1.74, 0.22); wraithParts.add(we);
     const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), M(0x9be7ff, { emissive: 0x3aa8e8, emissiveIntensity: 0.8 }));
     sh.position.set(sx * 0.46, 1.35, 0.08); wraithParts.add(sh);
   });
   wraithParts.visible = false;
   g.add(wraithParts);
 
-  // Boss Titan (Rei Gòlem / Cap de la Serra)
+  // Shadow Mage (shadowmage — violet twin-orb dark anime caster)
+  const shadowMageParts = new THREE.Group();
+  pms(shadowMageParts, new THREE.CylinderGeometry(0.20, 0.46, 1.32, 16), 0x211238, 0, 0.72, 0, { emissive: 0x140628, emissiveIntensity: 0.4 });
+  const smHead = pv(shadowMageParts, 0, 1.62, 0);
+  pms(smHead, new THREE.SphereGeometry(0.25, 18, 16), 0xe6d6f0, 0, 0, 0);
+  makeFaceDetails(smHead, 0xa838ff, 0x1b0b2e, 0.25, { icy: true, angry: true });
+  pms(smHead, new THREE.SphereGeometry(0.275, 16, 14, 0, 6.283, 0, 1.95), 0x1a0c2c, 0, 0.04, -0.02);
+  pms(smHead, new THREE.ConeGeometry(0.42, 0.36, 16), 0x30144c, 0, 0.26, 0); // witch/mage brimmed hat
+  const smHalo = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 8, 22), new THREE.MeshBasicMaterial({ color: 0xb968ff }));
+  smHalo.position.set(0, 1.66, -0.22); shadowMageParts.add(smHalo);
+  shadowMageParts.visible = false;
+  g.add(shadowMageParts);
+
+  // Dark Knight (darkknight — obsidian-crimson armored greatsword champion)
+  const darkKnightParts = new THREE.Group();
+  pms(darkKnightParts, new THREE.CylinderGeometry(0.32, 0.40, 0.96, 14), cHex(0x1b1924), 0, 0.74, 0, { metalness: 0.45, roughness: 0.42, envMapIntensity: 0.28 });
+  pms(darkKnightParts, new THREE.CylinderGeometry(0.38, 0.46, 0.14, 14), cHex(0x7c1424), 0, 1.24, 0, { roughness: 0.74, envMapIntensity: 0.18 }); // deep blood-crimson mantle
+  pms(darkKnightParts, new THREE.SphereGeometry(0.28, 16, 14), cHex(0x22202e), 0, 1.56, 0, { metalness: 0.55, roughness: 0.36, envMapIntensity: 0.28 });
+  const dkVisor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: 0xff3b5c }));
+  dkVisor.position.set(0, 1.58, 0.24); darkKnightParts.add(dkVisor);
+  [-1, 1].forEach(s => {
+    const h = pms(darkKnightParts, new THREE.ConeGeometry(0.055, 0.36, 8), cHex(0xd4a43b), s * 0.24, 1.84, 0, { metalness: 0.7 });
+    h.rotation.z = -s * 0.38;
+  });
+  pms(darkKnightParts, new THREE.BoxGeometry(0.11, 1.35, 0.05), cHex(0x9aa4b8), 0.48, 1.15, 0.35, { metalness: 0.82 }).rotation.x = 0.4;
+  darkKnightParts.visible = false;
+  g.add(darkKnightParts);
+
+  // Boss Titan (Rei Gòlem / Sentinella del Monòlit)
   const bossParts = new THREE.Group();
   box(1.55, 1.65, 1.1, 0x231e28, 0, 1.35, 0, bossParts, true, { map: texStone, roughness: 0.88 });
   box(0.76, 0.68, 0.72, 0x1d1922, 0, 2.48, 0.08, bossParts, true, { map: texStone });
@@ -2431,6 +2626,31 @@ for (let i = 0; i < MAX_RAIDERS; i++) {
   bossParts.visible = false;
   g.add(bossParts);
 
+  // Final Boss: La Dama de les Neus (Sovereign Frost & Crimson Anime Queen)
+  const damaBossParts = new THREE.Group();
+  const dbGown = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.82, 1.75, 20), Ms(cHex(0x160f26), { emissive: 0x28061a, emissiveIntensity: 0.35, roughness: 0.72, envMapIntensity: 0.16 }));
+  dbGown.position.y = 1.05; damaBossParts.add(dbGown);
+  const dbTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.86, 0.20, 20), Ms(cHex(0x88e4ff), { emissive: 0x2884d0, emissiveIntensity: 0.45 }));
+  dbTrim.position.y = 0.24; damaBossParts.add(dbTrim);
+  const dbCorset = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.65, 18), Ms(cHex(0x6e1026), { roughness: 0.74, envMapIntensity: 0.16 }));
+  dbCorset.position.y = 1.72; damaBossParts.add(dbCorset);
+  const dbHead = pv(damaBossParts, 0, 2.32, 0);
+  const dbSkull = pms(dbHead, new THREE.SphereGeometry(0.31, 22, 18), cHex(0xf8ebf2), 0, 0, 0, { roughness: 0.62, envMapIntensity: 0.16 });
+  dbSkull.scale.set(1.04, 0.96, 0.98);
+  makeFaceDetails(dbHead, 0xe82050, 0x2c1438, 0.31, { icy: true, angry: true });
+  addAnimeHair(dbHead, 0.31, 0xcce2f8, 0xdcf0ff, { parted: true, long: true, extraLong: true });
+  [-1, 1].forEach(s => {
+    const hMain = pms(damaBossParts, new THREE.ConeGeometry(0.058, 0.95, 10), cHex(0xe8d098), s * 0.32, 2.86, -0.02, { metalness: 0.35 });
+    hMain.rotation.z = -s * 0.42;
+    const wing = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), M(0xc81c44, { emissive: 0x8e0e2e, emissiveIntensity: 0.9 }));
+    wing.scale.set(0.35, 1.9, 0.7);
+    wing.position.set(s * 0.72, 1.95, -0.26); wing.rotation.z = -s * 0.45; damaBossParts.add(wing);
+  });
+  const dbHalo = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.04, 10, 28), M(0xe02850, { emissive: 0x9e1238, emissiveIntensity: 1.05 }));
+  dbHalo.position.set(0, 2.38, -0.28); damaBossParts.add(dbHalo);
+  damaBossParts.visible = false;
+  g.add(damaBossParts);
+
   // HP bar billboard above enemy
   const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.11), new THREE.MeshBasicMaterial({ color: 0x160c0c, side: THREE.DoubleSide }));
   hpBg.position.y = 2.65; g.add(hpBg);
@@ -2442,9 +2662,9 @@ for (let i = 0; i < MAX_RAIDERS; i++) {
   sc.add(g);
   inter.push(g);
   raiders.push({
-    g, wolfParts, banditParts, golemParts, wraithParts, bossParts, hpBg, hpFg,
+    g, wolfParts, frostWolfParts, banditParts, golemParts, wraithParts, shadowMageParts, darkKnightParts, bossParts, damaBossParts, hpBg, hpFg,
     active: false, type: "wolf", x: 0, z: 0, vx: 0, vz: 0,
-    hp: 30, maxHp: 30, flashT: 0, cd: 0, stunT: 0, koT: 0, state: "chase", stateT: 0, aimX: 0, aimZ: 0
+    hp: 30, maxHp: 30, flashT: 0, cd: 0, stunT: 0, koT: 0, state: "chase", stateT: 0, aimX: 0, aimZ: 0, bossPhase: 0
   });
 }
 
@@ -2468,6 +2688,29 @@ const patrolTotems = PATROL_SPOTS.map((ps, idx) => {
   inter.push(tg);
   addCircleCol(ps.x, ps.z, 0.55);
   return tg;
+});
+
+// 3 Repeatable World Combat Dens / Arenas (Always-Available Extra Fights)
+const COMBAT_DENS = [
+  { id: "frostwolf", name: "Cau dels Llops de Gel", x: -11.2, z: -13.5, types: ["wolf", "frostwolf", "frostwolf", "frostwolf"], rewText: "+24🪙 +1💎 +2🥩", coins: 24, gem: 1, meat: 2, iron: 0, herbs: 0, desc: "Ramat de llops salvatges i llops de gel al nord-oest" },
+  { id: "shadowmage", name: "Torreta dels Mags d'Ombra", x: 17.2, z: -6.5, types: ["bandit", "shadowmage", "shadowmage", "icewraith"], rewText: "+34🪙 +1💎 +2🌿", coins: 34, gem: 1, meat: 0, iron: 0, herbs: 2, desc: "Mags d'ombra amb orbes violetes i espectres prop del Pas del Sol" },
+  { id: "darkknight", name: "Arena dels Cavallers de Farmia", x: 13.8, z: 10.6, types: ["bandit", "darkknight", "shadowmage", "darkknight"], rewText: "+48🪙 +2💎 +3⛓️", coins: 48, gem: 2, meat: 0, iron: 3, herbs: 0, desc: "Cavallers d'elit amb armadura negra i màgia fosca al sud-est" }
+];
+const combatDenShrines = COMBAT_DENS.map((cd, idx) => {
+  const dg = new THREE.Group();
+  dg.position.set(cd.x, H(cd.x, cd.z), cd.z);
+  box(1.15, 0.28, 1.15, 0x36313a, 0, 0.14, 0, dg, true, { map: texStone });
+  box(0.54, 1.35, 0.54, 0x26212c, 0, 0.85, 0, dg, true, { map: texStone });
+  const orbCol = [0x6fd8ff, 0xb968ff, 0xff5533][idx];
+  const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), M(orbCol, { emissive: orbCol, emissiveIntensity: 0.95 }));
+  orb.position.set(0, 1.95, 0); dg.add(orb);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.032, 8, 20), new THREE.MeshBasicMaterial({ color: orbCol }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.31; dg.add(ring);
+  dg.userData = { kind: "den", i: idx, orb, ring };
+  sc.add(dg);
+  inter.push(dg);
+  addCircleCol(cd.x, cd.z, 0.65);
+  return dg;
 });
 
 // Keep `wolves` alias harmlessly empty-compatible for legacy references
@@ -2541,89 +2784,79 @@ function addPerson(name, h, job, fem, trait, lk) {
   const eyeCols = [0x2b5a8a, 0x3b6e42, 0x6b4728, 0x456b78];
   addShadowDisc(g, 0.36, 0.02);
 
-  // Tailored torso, linen V-collar, cinched belt & buckle, flared alpine skirt/coat
-  pm(g, new THREE.CylinderGeometry(0.175, 0.155, 0.36, 12), tc, 0, 0.94, 0);
-  pm(g, new THREE.CylinderGeometry(0.145, 0.19, 0.09, 10), 0xede4d3, 0, 1.11, 0.015);
-  pm(g, new THREE.CylinderGeometry(0.195, 0.205, 0.06, 12), 0x3a2a1c, 0, 0.75, 0);
-  pm(g, new THREE.BoxGeometry(0.08, 0.07, 0.045), 0xd4a442, 0, 0.75, 0.19).material.metalness = 0.7;
+  // Smooth Kawaii Anime Villager Torso, Collar, Skirt/Coat
+  pms(g, new THREE.CylinderGeometry(0.145, 0.13, 0.25, 16), tc, 0, 0.64, 0);
+  pms(g, new THREE.CylinderGeometry(0.125, 0.17, 0.07, 14), 0xfff5ec, 0, 0.77, 0.012);
+  pms(g, new THREE.CylinderGeometry(0.17, 0.18, 0.05, 14), 0x3a2a1c, 0, 0.52, 0);
+  pms(g, new THREE.SphereGeometry(0.04, 8, 8), 0xe8b04a, 0, 0.52, 0.165, { metalness: 0.7 });
   if (fm) {
-    pm(g, new THREE.CylinderGeometry(0.17, 0.305, 0.42, 12), tc, 0, 0.58, 0);
-    pm(g, new THREE.CylinderGeometry(0.16, 0.28, 0.38, 8, 1, false, -0.7, 1.4), 0xf0e9d8, 0, 0.59, 0.025); // apron wrap
+    pms(g, new THREE.CylinderGeometry(0.15, 0.30, 0.31, 18), tc, 0, 0.41, 0);
+    pms(g, new THREE.CylinderGeometry(0.145, 0.28, 0.26, 12, 1, false, -0.7, 1.4), 0xfff7f0, 0, 0.42, 0.02);
   } else {
-    pm(g, new THREE.CylinderGeometry(0.17, 0.22, 0.26, 10), tc, 0, 0.64, 0);
+    pms(g, new THREE.CylinderGeometry(0.145, 0.195, 0.21, 14), tc, 0, 0.45, 0);
   }
 
   const legs = [-1, 1].map(s => {
-    const p = pv(g, s * 0.088, 0.49, 0);
-    pm(p, new THREE.CylinderGeometry(0.06, 0.052, 0.43, 8), 0x433526, 0, -0.22, 0);
-    pm(p, new THREE.BoxGeometry(0.13, 0.10, 0.21), 0x261a10, 0, -0.45, 0.03);
-    pm(p, new THREE.CylinderGeometry(0.068, 0.064, 0.07, 8), 0xcbc0ad, 0, -0.36, 0.01);
+    const p = pv(g, s * 0.078, 0.34, 0);
+    pms(p, new THREE.CylinderGeometry(0.052, 0.044, 0.24, 10), 0x433526, 0, -0.12, 0);
+    pms(p, new THREE.SphereGeometry(0.072, 10, 8), 0x261a10, 0, -0.28, 0.02).scale.set(0.95, 0.75, 1.28);
+    pms(p, new THREE.CylinderGeometry(0.06, 0.056, 0.055, 10), 0xede4d3, 0, -0.21, 0.01);
     return p;
   });
   const arms = [-1, 1].map(s => {
-    const p = pv(g, s * 0.24, 1.07, 0);
-    pm(p, new THREE.SphereGeometry(0.062, 8, 6), tc, 0, -0.01, 0);
-    pm(p, new THREE.CylinderGeometry(0.048, 0.040, 0.34, 8), tc, 0, -0.18, 0);
-    pm(p, new THREE.CylinderGeometry(0.044, 0.042, 0.08, 8), 0xe6dcc8, 0, -0.35, 0);
-    pm(p, new THREE.SphereGeometry(0.050, 8, 6), sk, 0, -0.43, 0);
+    const p = pv(g, s * 0.21, 0.74, 0);
+    pms(p, new THREE.SphereGeometry(0.058, 10, 8), tc, 0, -0.01, 0);
+    pms(p, new THREE.CylinderGeometry(0.042, 0.036, 0.22, 10), tc, 0, -0.125, 0);
+    pms(p, new THREE.CylinderGeometry(0.042, 0.040, 0.06, 10), 0xfff5ec, 0, -0.23, 0);
+    pms(p, new THREE.SphereGeometry(0.050, 10, 8), sk, 0, -0.295, 0);
     return p;
   });
 
-  // Neck & articulated Head with expressive face + sculpted hairstyle
-  pm(g, new THREE.CylinderGeometry(0.062, 0.072, 0.12, 8), sk, 0, 1.18, 0);
-  const head = pv(g, 0, 1.33, 0);
-  pm(head, new THREE.SphereGeometry(0.18, 14, 12), sk, 0, 0, 0);
-  makeFaceDetails(head, eyeCols[(lk >> 2) % 4], hr, 0.18);
-  pm(head, new THREE.SphereGeometry(0.192, 12, 10, 0, 6.283, 0, 1.8), hr, 0, 0.02, -0.01);
-  if (fm) {
-    [-1, 1].forEach(s => {
-      pm(head, new THREE.SphereGeometry(0.065, 8, 6), hr, s * 0.10, 0.10, 0.11).scale.set(1.1, 0.65, 0.7);
-      const br = pm(head, new THREE.CylinderGeometry(0.036, 0.022, 0.24, 7), hr, s * 0.125, -0.09, -0.06);
-      br.rotation.z = s * 0.14;
-    });
-    pm(head, new THREE.SphereGeometry(0.078, 8, 8), hr, 0, 0.03, -0.175);
-  } else {
-    pm(head, new THREE.SphereGeometry(0.09, 8, 6), hr, 0, 0.12, 0.09).scale.set(1.3, 0.6, 0.8);
-    if (lk % 3 === 0) {
-      pm(head, new THREE.SphereGeometry(0.105, 8, 6), hr, 0, -0.09, 0.09).scale.set(1.0, 0.7, 0.72);
-    }
+  // Clean Anime Head + Dot Eyes + Smooth Hair (no protruding cone bangs)
+  pms(g, new THREE.CylinderGeometry(0.048, 0.056, 0.08, 10), sk, 0, 0.82, 0, { roughness: 0.64, envMapIntensity: 0.14 });
+  const head = pv(g, 0, 1.03, 0);
+  const vSkull = pms(head, new THREE.SphereGeometry(0.265, 22, 18), sk, 0, 0, 0, { roughness: 0.64, envMapIntensity: 0.14 });
+  vSkull.scale.set(1.04, 0.96, 0.98);
+  makeFaceDetails(head, 0x09070c, hr, 0.265);
+  addAnimeHair(head, 0.265, hr, hr, { parted: fm, sideLocks: fm, long: fm, claspCol: fm ? 0xd4a43b : null });
+  if (!fm && lk % 3 === 0) {
+    pms(head, new THREE.SphereGeometry(0.075, 10, 8), hr, 0, -0.15, 0.16, { roughness: 0.86, envMapIntensity: 0.14 }).scale.set(1.1, 0.52, 0.62);
   }
 
-  // Hats attached to head pivot: 1 Pagès, 2 Llenyataire, 3 Pastor, 4 Miner, 5 Caçador, 6 Guàrdia
+  // Scaled Chibi Hats: 1 Pagès, 2 Llenyataire, 3 Pastor, 4 Miner, 5 Caçador, 6 Guàrdia
   const hats = [null, pv(head, 0, 0, 0), pv(head, 0, 0, 0), pv(head, 0, 0, 0), pv(head, 0, 0, 0), pv(head, 0, 0, 0), pv(head, 0, 0, 0)];
-  pm(hats[1], new THREE.CylinderGeometry(0.35, 0.35, 0.03, 14), 0xd8b860, 0, 0.15, 0);
-  pm(hats[1], new THREE.CylinderGeometry(0.155, 0.195, 0.12, 10), 0xd8b860, 0, 0.21, 0);
-  pm(hats[2], new THREE.ConeGeometry(0.145, 0.30, 8), 0xb3261e, 0.03, 0.26, 0).rotation.z = 0.32;
-  pm(hats[2], new THREE.CylinderGeometry(0.185, 0.185, 0.06, 10), 0x7a1a14, 0, 0.14, 0);
-  pm(hats[3], new THREE.CylinderGeometry(0.22, 0.22, 0.05, 12), 0x2e3a2e, 0.02, 0.15, 0);
-  pm(hats[4], new THREE.SphereGeometry(0.205, 10, 8, 0, 6.28, 0, 1.6), 0xd49c2a, 0, 0.03, 0);
-  pm(hats[4], new THREE.BoxGeometry(0.09, 0.08, 0.08), 0xffe484, 0, 0.18, 0.18);
-  pm(hats[5], new THREE.CylinderGeometry(0.21, 0.25, 0.09, 12), 0x355c3c, 0, 0.15, 0);
-  pm(hats[5], new THREE.BoxGeometry(0.04, 0.18, 0.04), 0xd9483b, 0.17, 0.24, 0).rotation.z = -0.3;
-  // Iron guard helmet + crest
-  pm(hats[6], new THREE.SphereGeometry(0.21, 10, 8, 0, 6.28, 0, 1.7), 0x8f98a6, 0, 0.03, 0);
-  pm(hats[6], new THREE.BoxGeometry(0.06, 0.14, 0.24), 0xc0392b, 0, 0.24, 0);
+  pm(hats[1], new THREE.CylinderGeometry(0.42, 0.43, 0.035, 14), 0xd8b860, 0, 0.19, 0);
+  pm(hats[1], new THREE.CylinderGeometry(0.21, 0.26, 0.13, 10), 0xd8b860, 0, 0.26, 0);
+  pm(hats[2], new THREE.ConeGeometry(0.18, 0.34, 8), 0xb3261e, 0.04, 0.32, 0).rotation.z = 0.32;
+  pm(hats[2], new THREE.CylinderGeometry(0.25, 0.25, 0.065, 10), 0x7a1a14, 0, 0.19, 0);
+  pm(hats[3], new THREE.CylinderGeometry(0.28, 0.28, 0.055, 12), 0x2e3a2e, 0.02, 0.19, 0);
+  pm(hats[4], new THREE.SphereGeometry(0.285, 10, 8, 0, 6.28, 0, 1.55), 0xd49c2a, 0, 0.04, 0);
+  pm(hats[4], new THREE.BoxGeometry(0.10, 0.09, 0.09), 0xffe484, 0, 0.23, 0.24);
+  pm(hats[5], new THREE.CylinderGeometry(0.27, 0.32, 0.10, 12), 0x355c3c, 0, 0.19, 0);
+  pm(hats[5], new THREE.BoxGeometry(0.045, 0.21, 0.045), 0xd9483b, 0.22, 0.29, 0).rotation.z = -0.3;
+  pm(hats[6], new THREE.SphereGeometry(0.29, 10, 8, 0, 6.28, 0, 1.6), 0x8f98a6, 0, 0.04, 0);
+  pm(hats[6], new THREE.BoxGeometry(0.07, 0.16, 0.28), 0xc0392b, 0, 0.31, 0);
 
   // Tools for jobs
-  const tools = [null, pv(arms[1], 0, -0.43, 0.08), pv(arms[1], 0, -0.43, 0.08), pv(arms[1], 0, -0.43, 0.08), pv(arms[1], 0, -0.43, 0.08), pv(arms[1], 0, -0.43, 0.08), pv(arms[1], 0, -0.43, 0.08)];
-  pm(tools[1], new THREE.BoxGeometry(0.03, 0.9, 0.03), 0x6a4a2c, 0, 0.2, 0.15).rotation.x = 0.5;
-  pm(tools[1], new THREE.BoxGeometry(0.14, 0.04, 0.09), 0x8a8a8a, 0, -0.2, 0.38);
-  pm(tools[2], new THREE.BoxGeometry(0.03, 0.75, 0.03), 0x6a4a2c, 0, 0.2, 0.12).rotation.x = 0.3;
-  pm(tools[2], new THREE.BoxGeometry(0.04, 0.14, 0.18), 0x9a9aa0, 0, 0.5, 0.22);
-  pm(tools[3], new THREE.BoxGeometry(0.03, 1.1, 0.03), 0x6a4a2c, 0, 0.25, 0.05);
-  pm(tools[4], new THREE.BoxGeometry(0.03, 0.8, 0.03), 0x6a4a2c, 0, 0.2, 0.12).rotation.x = 0.35;
-  pm(tools[4], new THREE.BoxGeometry(0.22, 0.06, 0.06), 0x8b95a2, 0, 0.52, 0.24);
-  pm(tools[5], new THREE.TorusGeometry(0.32, 0.025, 6, 12, Math.PI), 0x7c5832, 0, 0.25, 0.18).rotation.z = -Math.PI / 2;
-  pm(tools[6], new THREE.BoxGeometry(0.04, 1.25, 0.04), 0x5d4026, 0, 0.35, 0.1);
-  pm(tools[6], new THREE.ConeGeometry(0.08, 0.26, 4), 0xc4cdd8, 0, 1.05, 0.1);
+  const tools = [null, pv(arms[1], 0, -0.30, 0.07), pv(arms[1], 0, -0.30, 0.07), pv(arms[1], 0, -0.30, 0.07), pv(arms[1], 0, -0.30, 0.07), pv(arms[1], 0, -0.30, 0.07), pv(arms[1], 0, -0.30, 0.07)];
+  pm(tools[1], new THREE.BoxGeometry(0.03, 0.8, 0.03), 0x6a4a2c, 0, 0.18, 0.13).rotation.x = 0.5;
+  pm(tools[1], new THREE.BoxGeometry(0.14, 0.04, 0.09), 0x8a8a8a, 0, -0.18, 0.34);
+  pm(tools[2], new THREE.BoxGeometry(0.03, 0.68, 0.03), 0x6a4a2c, 0, 0.18, 0.10).rotation.x = 0.3;
+  pm(tools[2], new THREE.BoxGeometry(0.04, 0.14, 0.18), 0x9a9aa0, 0, 0.44, 0.20);
+  pm(tools[3], new THREE.BoxGeometry(0.03, 0.95, 0.03), 0x6a4a2c, 0, 0.22, 0.05);
+  pm(tools[4], new THREE.BoxGeometry(0.03, 0.72, 0.03), 0x6a4a2c, 0, 0.18, 0.10).rotation.x = 0.35;
+  pm(tools[4], new THREE.BoxGeometry(0.22, 0.06, 0.06), 0x8b95a2, 0, 0.46, 0.22);
+  pm(tools[5], new THREE.TorusGeometry(0.28, 0.025, 6, 12, Math.PI), 0x7c5832, 0, 0.22, 0.16).rotation.z = -Math.PI / 2;
+  pm(tools[6], new THREE.BoxGeometry(0.04, 1.15, 0.04), 0x5d4026, 0, 0.30, 0.08);
+  pm(tools[6], new THREE.ConeGeometry(0.08, 0.26, 4), 0xc4cdd8, 0, 0.92, 0.08);
 
   const em = new THREE.Sprite(new THREE.SpriteMaterial({ map: EM["💬"], transparent: true, depthTest: false }));
-  em.scale.set(0.55, 0.55, 1); em.position.y = 2.02; em.renderOrder = 10; em.visible = false; g.add(em);
+  em.scale.set(0.52, 0.52, 1); em.position.y = 1.66; em.renderOrder = 10; em.visible = false; g.add(em);
 
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.54, 24), new THREE.MeshBasicMaterial({ color: 0x5cff9d, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.visible = false; g.add(ring);
 
-  g.scale.setScalar(0.97);
+  g.scale.setScalar(0.98);
   g.position.set(DR[h][0], H(DR[h][0], DR[h][1]), DR[h][1]);
   g.userData = { kind: "person", i: people.length };
   sc.add(g); inter.push(g);
@@ -2754,32 +2987,33 @@ let damaRuneRing, damaRuneRing2, damaHalo, damaHalo2, damaOrbs = [];
 const damaSpirit = new THREE.Group();
 damaSpirit.position.y = 0.55;
 {
-  const gown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.84, 2.25, 14), M(0x1f1932, { roughness: 0.45 }));
+  const gown = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.84, 2.25, 22), Ms(cHex(0x18132c), { roughness: 0.72, envMapIntensity: 0.16 }));
   gown.position.y = 1.15; gown.castShadow = true; damaSpirit.add(gown);
-  const frostTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.88, 0.22, 14), M(0xeaf5ff, { emissive: 0x3c78a8, emissiveIntensity: 0.25 }));
+  const frostTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.88, 0.22, 22), Ms(cHex(0xd8eeff), { emissive: 0x3c78a8, emissiveIntensity: 0.28 }));
   frostTrim.position.y = 0.14; damaSpirit.add(frostTrim);
-  const shawl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.92, 12), M(0x88192e, { roughness: 0.55 }));
+  const shawl = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.54, 0.88, 18), Ms(cHex(0x6e1026), { roughness: 0.74, envMapIntensity: 0.16 }));
   shawl.position.y = 1.88; damaSpirit.add(shawl);
   [-1, 1].forEach(s => {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.85, 8), M(0x88192e));
-    arm.position.set(s * 0.48, 2.02, 0.12); arm.rotation.z = s * 0.65; damaSpirit.add(arm);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.84, 12), Ms(cHex(0x6e1026), { roughness: 0.74, envMapIntensity: 0.16 }));
+    arm.position.set(s * 0.44, 2.02, 0.12); arm.rotation.z = s * 0.62; damaSpirit.add(arm);
     const wisp = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), M(0x9beeff, { emissive: 0x38b6ff, emissiveIntensity: 1.1 }));
-    wisp.position.set(s * 0.78, 2.22, 0.22); damaSpirit.add(wisp);
+    wisp.position.set(s * 0.76, 2.22, 0.22); damaSpirit.add(wisp);
   });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), M(0xf4ece0, { roughness: 0.4 }));
-  head.position.y = 2.58; damaSpirit.add(head);
+  const head = pv(damaSpirit, 0, 2.48, 0);
+  const dSkull = pms(head, new THREE.SphereGeometry(0.32, 22, 18), cHex(0xf8ebf2), 0, 0, 0, { roughness: 0.58, envMapIntensity: 0.16 });
+  dSkull.scale.set(1.04, 0.96, 0.98);
+  makeFaceDetails(head, 0xe82050, 0x2c1438, 0.32, { icy: true, angry: true });
+  addAnimeHair(head, 0.32, 0xcce2f8, 0xdcf0ff, { parted: true, long: true, extraLong: true });
   [-1, 1].forEach(s => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe994 }));
-    eye.position.set(s * 0.095, 2.60, 0.22); damaSpirit.add(eye);
-    const hornMain = new THREE.Mesh(new THREE.ConeGeometry(0.065, 1.08, 7), M(0xe8d9be, { metalness: 0.35, roughness: 0.28 }));
-    hornMain.position.set(s * 0.34, 3.04, -0.02); hornMain.rotation.z = -s * 0.46; damaSpirit.add(hornMain);
-    const hornTine = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.52, 6), M(0xffd269, { emissive: 0xc97b1c, emissiveIntensity: 0.45 }));
-    hornTine.position.set(s * 0.52, 3.16, 0.08); hornTine.rotation.z = -s * 0.85; damaSpirit.add(hornTine);
+    const hornMain = pms(damaSpirit, new THREE.ConeGeometry(0.064, 1.05, 10), 0xe8d9be, s * 0.34, 3.02, -0.02, { metalness: 0.35, roughness: 0.26 });
+    hornMain.rotation.z = -s * 0.44;
+    const hornTine = pms(damaSpirit, new THREE.ConeGeometry(0.040, 0.50, 8), 0xffd269, s * 0.52, 3.14, 0.08, { emissive: 0xc97b1c, emissiveIntensity: 0.45 });
+    hornTine.rotation.z = -s * 0.82;
   });
-  damaHalo = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.036, 8, 24), M(0xf4c556, { emissive: 0xd9861e, emissiveIntensity: 1.1 }));
-  damaHalo.position.set(0, 2.75, -0.22); damaSpirit.add(damaHalo);
-  damaHalo2 = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.024, 6, 28), M(0x8ee6ff, { emissive: 0x2a9be0, emissiveIntensity: 0.95 }));
-  damaHalo2.position.set(0, 2.75, -0.22); damaSpirit.add(damaHalo2);
+  damaHalo = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.036, 10, 28), M(0xf4c556, { emissive: 0xd9861e, emissiveIntensity: 1.1 }));
+  damaHalo.position.set(0, 2.72, -0.24); damaSpirit.add(damaHalo);
+  damaHalo2 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.024, 8, 30), M(0x8ee6ff, { emissive: 0x2a9be0, emissiveIntensity: 0.95 }));
+  damaHalo2.position.set(0, 2.72, -0.24); damaSpirit.add(damaHalo2);
   damaOrbs = Array.from({ length: 4 }, (_, i) => {
     const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), M(i % 2 ? 0x8ee6ff : 0xffd269, { emissive: i % 2 ? 0x2c9be0 : 0xc97b1c, emissiveIntensity: 1.0 }));
     damaSpirit.add(o);
@@ -3152,42 +3386,41 @@ const neighborNpcs = [];
 ].forEach((n, idx) => {
   const g = new THREE.Group();
   addShadowDisc(g, 0.38, 0.02);
-  pm(g, new THREE.CylinderGeometry(0.18, 0.16, 0.36, 12), n.tc, 0, 0.96, 0);
-  pm(g, new THREE.CylinderGeometry(0.15, 0.19, 0.09, 10), 0xf3ead8, 0, 1.13, 0.015);
-  pm(g, new THREE.CylinderGeometry(0.20, 0.21, 0.07, 12), 0x3a2a1c, 0, 0.76, 0);
-  pm(g, new THREE.BoxGeometry(0.085, 0.075, 0.045), 0xe8b04a, 0, 0.76, 0.20).material.metalness = 0.72;
+  pms(g, new THREE.CylinderGeometry(0.15, 0.135, 0.25, 16), n.tc, 0, 0.64, 0);
+  pms(g, new THREE.CylinderGeometry(0.13, 0.175, 0.07, 14), 0xfff5ec, 0, 0.77, 0.012);
+  pms(g, new THREE.CylinderGeometry(0.175, 0.185, 0.055, 14), 0x3a2a1c, 0, 0.52, 0);
+  pms(g, new THREE.SphereGeometry(0.042, 8, 8), 0xe8b04a, 0, 0.52, 0.17, { metalness: 0.72 });
   if (n.fem) {
-    pm(g, new THREE.CylinderGeometry(0.18, 0.32, 0.44, 12), n.tc, 0, 0.58, 0);
-    pm(g, new THREE.CylinderGeometry(0.17, 0.29, 0.38, 8, 1, false, -0.6, 1.2), 0xece3d0, 0, 0.59, 0.025);
+    pms(g, new THREE.CylinderGeometry(0.155, 0.30, 0.31, 18), n.tc, 0, 0.41, 0);
+    pms(g, new THREE.CylinderGeometry(0.145, 0.275, 0.26, 12, 1, false, -0.6, 1.2), 0xfff7f0, 0, 0.42, 0.02);
   } else {
-    pm(g, new THREE.CylinderGeometry(0.18, 0.24, 0.28, 10), n.tc, 0, 0.65, 0);
+    pms(g, new THREE.CylinderGeometry(0.15, 0.20, 0.21, 14), n.tc, 0, 0.45, 0);
   }
   const nLegs = [-1, 1].map(s => {
-    const p = pv(g, s * 0.09, 0.49, 0);
-    pm(p, new THREE.CylinderGeometry(0.062, 0.054, 0.43, 8), 0x433526, 0, -0.22, 0);
-    pm(p, new THREE.BoxGeometry(0.13, 0.10, 0.21), 0x25190f, 0, -0.45, 0.03);
+    const p = pv(g, s * 0.08, 0.34, 0);
+    pms(p, new THREE.CylinderGeometry(0.054, 0.046, 0.25, 10), 0x433526, 0, -0.125, 0);
+    pms(p, new THREE.SphereGeometry(0.074, 10, 8), 0x25190f, 0, -0.28, 0.02).scale.set(0.95, 0.75, 1.28);
     return p;
   });
   const nArms = [-1, 1].map(s => {
-    const p = pv(g, s * 0.25, 1.09, 0);
-    pm(p, new THREE.SphereGeometry(0.065, 8, 6), n.tc, 0, -0.01, 0);
-    pm(p, new THREE.CylinderGeometry(0.050, 0.042, 0.35, 8), n.tc, 0, -0.18, 0);
-    pm(p, new THREE.SphereGeometry(0.052, 8, 6), 0xebbf98, 0, -0.43, 0);
+    const p = pv(g, s * 0.215, 0.75, 0);
+    pms(p, new THREE.SphereGeometry(0.058, 10, 8), n.tc, 0, -0.01, 0);
+    pms(p, new THREE.CylinderGeometry(0.044, 0.038, 0.23, 10), n.tc, 0, -0.13, 0);
+    pms(p, new THREE.SphereGeometry(0.050, 10, 8), 0xf8d6c0, 0, -0.295, 0);
     return p;
   });
-  pm(g, new THREE.CylinderGeometry(0.064, 0.074, 0.13, 8), 0xebbf98, 0, 1.20, 0);
-  const nHead = pv(g, 0, 1.35, 0);
-  pm(nHead, new THREE.SphereGeometry(0.185, 14, 12), 0xebbf98, 0, 0, 0);
-  makeFaceDetails(nHead, n.fem ? 0x2f6b88 : 0x56412a, n.hc, 0.185);
-  pm(nHead, new THREE.SphereGeometry(0.198, 12, 10, 0, 6.283, 0, 1.78), n.hc, 0, 0.02, -0.01);
-  if (n.fem) {
-    pm(nHead, new THREE.SphereGeometry(0.085, 8, 8), n.hc, 0, 0.02, -0.18);
-  } else if (idx === 2) {
-    pm(nHead, new THREE.SphereGeometry(0.11, 8, 6), n.hc, 0, -0.09, 0.09).scale.set(1.0, 0.72, 0.72); // blacksmith beard
+  pms(g, new THREE.CylinderGeometry(0.050, 0.058, 0.08, 10), 0xf8d6c0, 0, 0.83, 0);
+  const nHead = pv(g, 0, 1.04, 0);
+  const nSkull = pms(nHead, new THREE.SphereGeometry(0.268, 22, 18), 0xf4d2bc, 0, 0, 0, { roughness: 0.64, envMapIntensity: 0.14 });
+  nSkull.scale.set(1.04, 0.96, 0.98);
+  makeFaceDetails(nHead, 0x09070c, n.hc, 0.268);
+  addAnimeHair(nHead, 0.268, n.hc, n.hc, { parted: n.fem, sideLocks: n.fem, long: n.fem, claspCol: n.fem ? 0xd4a43b : null });
+  if (!n.fem && idx === 2) {
+    pms(nHead, new THREE.SphereGeometry(0.080, 10, 8), n.hc, 0, -0.15, 0.16, { roughness: 0.86, envMapIntensity: 0.14 }).scale.set(1.08, 0.52, 0.62);
   }
-  pm(nHead, new THREE.CylinderGeometry(0.26, 0.28, 0.07, 12), n.hatCol, 0, 0.16, 0);
+  pms(nHead, new THREE.SphereGeometry(0.14, 14, 10), n.hatCol, -0.12, 0.24, 0).scale.set(1.2, 0.48, 1.2);
   const qBadge = new THREE.Sprite(new THREE.SpriteMaterial({ map: EM["💬"], transparent: true, depthTest: false }));
-  qBadge.scale.set(0.55, 0.55, 1); qBadge.position.y = 2.06; qBadge.renderOrder = 10; g.add(qBadge);
+  qBadge.scale.set(0.52, 0.52, 1); qBadge.position.y = 1.69; qBadge.renderOrder = 10; g.add(qBadge);
   g.position.set(n.bx, H(n.bx, n.bz), n.bz);
   g.userData = { kind: "n_npc", i: idx, id: n.id };
   sc.add(g);
@@ -3382,8 +3615,9 @@ const BUILD = [
   { id: "sheep", n: "Ovella", desc: "+1 llana i llet cada dia", c: 22, w: 0, st: 0, ir: 0, can: () => S.sheepfold && S.sl.includes(0), do: () => { const i = S.sl.indexOf(0); S.sl[i] = 1; S.sm[i] = 75; } },
   { id: "dog", n: "Gos Pastor (Brillant)", desc: "Ataca llops i bandits i protegeix caravanes", c: 32, w: 0, st: 0, ir: 0, can: () => !S.dog, do: () => { S.dog = true; say("En Brillant ja patrulla Farmia! 🐕"); } },
   { id: "ws", n: "Forn i Farga (Taller)", desc: "Desbloqueja pastissos, mantes i forja d'armes", c: 40, w: 10, st: 8, ir: 0, can: () => !S.ws, do: () => { S.ws = true; } },
-  { id: "sword", n: "Espasa d'Acer de la Batllessa", desc: "+12 dany d'atac [F] i +30❤️ màxims a la Batllessa", c: 38, w: 2, st: 0, ir: 4, can: () => S.swordLvl < 3, do: () => { S.swordLvl++; hero.maxHp = calcHeroMaxHp(); hero.hp = hero.maxHp; upgradeHeroWeapon(); } },
-  { id: "armor", n: "Armadura de la Batllessa", desc: "Redueix un 22% el dany rebut en combat (màx. Nv.3)", c: 34, w: 0, st: 4, ir: 4, can: () => (S.armorLvl || 1) < 3, do: () => { S.armorLvl = (S.armorLvl || 1) + 1; upgradeHeroWeapon(); say(`🛡️ Armadura de la Batllessa reforçada a Nv.${S.armorLvl}!`); } },
+  { id: "sword", n: "Espasa d'Acer de la Batllessa", desc: "+12 dany d'atac [F] i +30❤️ màxims a la Batllessa (màx. Nv.4)", c: 38, w: 2, st: 0, ir: 4, can: () => S.swordLvl < 4, do: () => { S.swordLvl++; hero.maxHp = calcHeroMaxHp(); hero.hp = hero.maxHp; upgradeHeroWeapon(); } },
+  { id: "armor", n: "Armadura de la Batllessa", desc: "Redueix el dany rebut en combat fins a un 58% (màx. Nv.4)", c: 34, w: 0, st: 4, ir: 4, can: () => (S.armorLvl || 1) < 4, do: () => { S.armorLvl = (S.armorLvl || 1) + 1; upgradeHeroWeapon(); say(`🛡️ Armadura de la Batllessa reforçada a Nv.${S.armorLvl}!`); } },
+  { id: "runa_llamp", n: "Runa del Llamp ⚡", desc: "-25% temps de recàrrega en habilitats i +8 dany elèctric a tots els atacs", c: 64, w: 0, st: 6, ir: 6, can: () => !S.runaLlamp, do: () => { S.runaLlamp = true; say("⚡ Runa del Llamp gravada! Totes les habilitats són més ràpides i elèctriques!"); } },
   { id: "watchtower", n: "Torre de Guaita", desc: "Dispara fletxes automàticament contra invasors!", c: 46, w: 12, st: 10, ir: 2, can: () => !S.watchtower, do: () => { S.watchtower = true; } },
   { id: "palisade", n: "Muralla i Empalissada", desc: "Tanca el pas nord i redueix la força dels atacs", c: 42, w: 14, st: 12, ir: 0, can: () => !S.palisade, do: () => { S.palisade = true; } },
   { id: "mill", n: "Molí de Vent alpí", desc: "Accelera cultius +25% i +1 🍞 en fer pa", c: 50, w: 12, st: 10, ir: 2, can: () => !S.mill, do: () => { S.mill = true; } },
@@ -3396,7 +3630,14 @@ const BUILD = [
   { id: "house3", n: "Construir Cal Ferrer", desc: "Nova casa (+4 habitants màxims)", c: 55, w: 16, st: 10, ir: 2, can: () => !S.h3, do: () => { S.h3 = true; } },
   { id: "hup", n: "Millorar cases (Nivell 2)", desc: "Teulades aïllades: molt menys fred a l'hivern", c: 40, w: 10, st: 12, ir: 0, can: () => S.hlvl < 2, do: () => { S.hlvl = 2; } },
   { id: "tools", n: "Eines de Ferro", desc: "+35% velocitat de treball dels veïns", c: 35, w: 4, st: 0, ir: 4, can: () => S.toolLvl < 3, do: () => { S.toolLvl++; } },
-  { id: "fanal", n: "Fanal de la Vall", desc: "Gran far contra la foscor (Fita de victòria!)", c: 120, w: 20, st: 18, ir: 8, can: () => !S.fanal, do: () => { S.fanal = true; checkVictory("beacon"); } }
+  { id: "fanal", n: "Fanal de la Vall", desc: "Gran far contra la foscor (+30❤️ màx., +35🪙 i llum eterna nocturna)", c: 120, w: 20, st: 18, ir: 8, can: () => !S.fanal, do: () => { S.fanal = true; S.coins += 35; hero.maxHp = calcHeroMaxHp(); hero.hp = hero.maxHp; say("✨ Fanal de la Vall encès! (+30❤️ màx. i +35🪙). Ara derrota els 4 ajudants i mata la Dama al Cim!"); } }
+];
+
+const HELPER_DEFS = [
+  { id: "p0", patrolIdx: 0, name: "Capità Fenrir", title: "Senyor del Pas dels Llops", loc: "Pas dels Llops (Nord-Oest)" },
+  { id: "p1", patrolIdx: 1, name: "Comandant Brasa-Negra", title: "Vigía del Pas del Sol", loc: "Pas del Sol (Est)" },
+  { id: "p2", patrolIdx: 2, name: "Ànima d'Obaga", title: "Guardià del Gel del Cim", loc: "Vessant del Cim (Nord)" },
+  { id: "guard", patrolIdx: -1, name: "Rei Gòlem", title: "Sentinella del Monòlit", loc: "Cim de la Dama (Prova del Cim)" }
 ];
 
 const GO = [
@@ -3420,8 +3661,10 @@ const GO = [
   ["Aixecar el Molí de Vent 🌬️", () => S.mill],
   ["Rebutjar un atac d'enemics ⚔️", () => S.raidsWon > 0],
   ["Vèncer una Patrulla de la Serra 🚩", () => (S.patrolsWon || 0) > 0],
-  ["Superar la Prova del Cim de la Dama 👑", () => !!S.damaTrialWon],
-  ["Forjar Armadura i Espasa al màxim 🛡️", () => S.swordLvl >= 3 && (S.armorLvl || 1) >= 3],
+  ["Derrotar els 4 Ajudants de la Dama 💀", () => Object.values(S.helpers || {}).filter(Boolean).length >= 4],
+  ["Matar la Dama de les Neus al Cim 👑", () => !!S.damaSlain],
+  ["Forjar Armadura i Espasa al màxim 🛡️", () => S.swordLvl >= 4 && (S.armorLvl || 1) >= 4],
+  ["Dominar les 3 Arenas de Combat ⚔️", () => (S.densCleared || 0) >= 3],
   ["Enviar caravana exterior 🧭", () => S.caravansSent > 0],
   ["Aixecar el Campanar 🔔", () => S.bell],
   ["Primera caça al cingle 🦅", () => S.hunted > 0],
@@ -3441,12 +3684,42 @@ const FAVOR_POOL = [
 ];
 
 const LINES = {
-  Devot: ["La Dama mira des del cim. Hem de ser agraïts.", "Quan encenc les espelmes, sento algú respirar darrere meu.", "Que la fam no ens trobi sense ofrenes."],
-  Sensible: ["Els corbs no deixen de mirar-me…", "Odio la sang a l'altar. Però ningú m'escolta.", "Aquesta nit he sentit plorar el vent entre els pins."],
-  Pràctic: ["Amb prou llenya i un bon graner no calen déus.", "Si fem números, l'hivern serà llarg però el passarem.", "Un bon formatge val més que mil pregàries."],
-  Golafre: ["Un guisat calent i seré el veí més feliç.", "Tinc una gana que em faria menjar-me una carbassa sencera!", "Pa acabat de coure i carn al foc… això és vida."],
-  Valent: ["Que vinguin els bandits i els llops. Aquí no ens fa por res.", "Aquesta muntanya és dura, però nosaltres més.", "Amb una bona llança defensarem el coll nord."],
-  Artesà: ["Amb bon ferro i bona fusta podem aixecar una fortalesa.", "El molí de vent aprofita cada bufada de la serra.", "Cada eina ben esmolada estalvia mig dia de feina."]
+  Devot: [
+    "La Dama mira des del cim. Hem de ser agraïts.",
+    "Quan encenc les espelmes, sento algú respirar darrere meu.",
+    "Que la fam no ens trobi sense ofrenes.",
+    "Diuen que quatre generals vigilen els passos per ordre seva."
+  ],
+  Sensible: [
+    "Els corbs no deixen de mirar-me…",
+    "Odio la sang a l'altar. Però ningú m'escolta.",
+    "Aquesta nit he sentit plorar el vent entre els pins.",
+    "Tant de bo algú trenqui el gel d'aquesta vall d'una vegada."
+  ],
+  Pràctic: [
+    "Amb prou llenya i un bon graner no calen déus.",
+    "Si fem números, l'hivern serà llarg però el passarem.",
+    "Un bon formatge val més que mil pregàries.",
+    "Si no netegem els passos d'ajudants, el comerç sempre perillarà."
+  ],
+  Golafre: [
+    "Un guisat calent i seré el veí més feliç.",
+    "Tinc una gana que em faria menjar-me una carbassa sencera!",
+    "Pa acabat de coure i carn al foc… això és vida.",
+    "Prometo cuinar un pastís gegant el dia que caigui la Dama!"
+  ],
+  Valent: [
+    "Que vinguin els bandits i els llops. Aquí no ens fa por res.",
+    "Aquesta muntanya és dura, però nosaltres més.",
+    "Amb una bona llança defensarem el coll nord.",
+    "Abans d'encarar la Dama cal abatre els seus quatre ajudants!"
+  ],
+  Artesà: [
+    "Amb bon ferro i bona fusta podem aixecar una fortalesa.",
+    "El molí de vent aprofita cada bufada de la serra.",
+    "Cada eina ben esmolada estalvia mig dia de feina.",
+    "Forja l'espasa i l'armadura al màxim abans de pujar al Monòlit."
+  ]
 };
 
 const WP = [[0, -1.6], [-6, 10.4], [3, -1], [-9, -7], [6, 8.5], [-1, -4], [4.2, 11.4], [9.5, 2.5]];
@@ -3528,19 +3801,43 @@ function payApocTribute() {
   refresh();
 }
 
+function helpersDefeatedCount() {
+  if (!S || !S.helpers) return 0;
+  return ["p0", "p1", "p2", "guard"].filter(k => !!S.helpers[k]).length;
+}
+function allHelpersDead() {
+  return helpersDefeatedCount() >= 4;
+}
+function currentChapterInfo() {
+  const n = helpersDefeatedCount();
+  if (S && S.damaSlain) return { code: "Epíleg", name: "La Vall Lliure" };
+  if (n >= 4) return { code: "Cap. III", name: "Batalla Final al Cim" };
+  if (S && (S.found?.summit || n > 0 || S.day >= 2)) return { code: "Cap. II", name: `Els 4 Ajudants (${n}/4)` };
+  return { code: "Cap. I", name: "El Despertar de Farmia" };
+}
+
 function startApocUprising() {
   if (!S || S.mode !== "apoc" || !S.apoc) return;
   if ((S.apoc.resist || 0) < 100) return say("Cal arribar al 100% de Resistència Clandestina primer!");
+  if (!allHelpersDead()) {
+    const rem = HELPER_DEFS.filter(h => !S.helpers?.[h.id]).map(h => h.name).join(", ");
+    say(`⚔️ Abans de derrocar la Dama cal matar tots 4 ajudants (${helpersDefeatedCount()}/4)! Faltants: ${rem}.`);
+    speakBubble("hero", "Batllessa", `Encara falten ajudants per abatre: ${rem}!`, "hero", 4.5);
+    return;
+  }
   if (raiders.some(r => r.active)) return say("Acaba primer el combat actual!");
   mt = null; dlgState = null;
   S.apoc.uprisingActive = true;
-  spawnRaid(4, true, true, {
+  S.damaFinalActive = true;
+  damaSpeak("Us heu atrevit a alçar-vos contra el meu tron?! Morireu congelats!", "furious", true);
+  speakBubble("dama", "La Dama de les Neus", "Insurrecció?! Tastareu tota la meva ira glacial!", "dama", 5.0);
+  spawnRaid(3, true, true, {
     context: "uprising",
-    types: ["bandit", "icewraith", "golem", "boss"],
-    spawns: [[-5.5, -13.8], [5.5, -13.5], [0, -15.2], [-2.2, -16.4]],
+    types: ["icewraith", "golem", "dama_boss"],
+    spawns: [[-4.8, -14.2], [4.8, -13.8], [0, -16.0]],
     silent: true
   });
-  say("🔥 INSURRECCIÓ! La Guàrdia Imperial i el Rei Gòlem baixen del Cim! Enderroca'ls amb [F] i [G]!");
+  say("🔥 INSURRECCIÓ FINAL! La Dama de les Neus baixa del Cim amb la seva guàrdia! Mata-la per alliberar Farmia!");
   refresh();
 }
 
@@ -3558,15 +3855,18 @@ const nH = () => S.hl.reduce((a, b) => a + b, 0);
 const nS = () => S.sl.reduce((a, b) => a + b, 0);
 const villageLvl = () => 1 + (S.coop ? 1 : 0) + (S.sheepfold ? 1 : 0) + (S.ws ? 1 : 0) + (S.sinia ? 1 : 0) + (S.lanterns ? 1 : 0) + (S.apothecary ? 1 : 0) + (S.bell ? 1 : 0) + (S.h3 ? 1 : 0) + (S.hlvl >= 2 ? 1 : 0) + (S.mill ? 1 : 0) + (S.watchtower ? 1 : 0) + (S.palisade ? 1 : 0) + (S.fanal ? 2 : 0);
 
-const calcHeroMaxHp = () => 100 + ((S.swordLvl || 1) - 1) * 30 + ((S.damaBlessings || 0) > 0 ? 25 : 0) + (S.damaTrialWon ? 15 : 0) + (S.mysticHp ? 10 : 0);
+const calcHeroMaxHp = () => 100 + ((S.swordLvl || 1) - 1) * 30 + ((S.damaBlessings || 0) > 0 ? 25 : 0) + (S.damaTrialWon ? 15 : 0) + (S.mysticHp ? 10 : 0) + (S.fanal ? 30 : 0);
 
 function upgradeHeroWeapon() {
-  const bCols = [0xd4dde6, 0x89c4f4, 0xffd25a];
-  heroBlade.material.color.setHex(bCols[Math.min(2, (S.swordLvl || 1) - 1)]);
-  heroBlade.scale.y = 1 + ((S.swordLvl || 1) - 1) * 0.16;
-  const aIdx = Math.min(2, (S.armorLvl || 1) - 1);
-  const aCols = [0x4c4036, 0x728496, 0xd4a43b];
-  const rCols = [0x9aa4b2, 0xb8d0e8, 0xf4c556];
+  const bCols = [0xd4dde6, 0x89c4f4, 0xffd25a, 0x92f0ff];
+  const sIdx = Math.min(3, (S.swordLvl || 1) - 1);
+  heroBlade.material.color.setHex(bCols[sIdx]);
+  heroBlade.material.emissive.setHex(sIdx >= 3 ? 0x2288dd : sIdx >= 2 ? 0x6b4b00 : 0x000000);
+  heroBlade.material.emissiveIntensity = sIdx >= 3 ? 0.48 : sIdx >= 2 ? 0.25 : 0;
+  heroBlade.scale.y = 1 + sIdx * 0.14;
+  const aIdx = Math.min(3, (S.armorLvl || 1) - 1);
+  const aCols = [0x382f2b, 0x6c7c8e, 0xc89a38, 0x242838];
+  const rCols = [0x7e8896, 0xb8d0e8, 0xf4c556, 0x74d4ff];
   heroChest.material.color.setHex(aCols[aIdx]);
   heroPauldrons.forEach(p => p.material.color.setHex(aCols[aIdx]));
   heroShieldRim.material.color.setHex(rCols[aIdx]);
@@ -3588,6 +3888,100 @@ function floatAt(wx, wy, wz, text, color = "#fff7e2") {
   el.style.color = color;
   $("float-layer").appendChild(el);
   setTimeout(() => el.remove(), 1350);
+}
+
+// Manga-style floating speech bubbles attached to 3D characters
+const activeBubbles = [];
+const lastNpcGreetAt = {};
+const _bProj = new THREE.Vector3();
+
+function resolveBubblePos(target) {
+  if (target === "hero") {
+    return [hero.x, groundY(hero.x, hero.z) + hero.yOff + 1.62, hero.z];
+  }
+  if (target === "dama") {
+    const boss = raiders.find(r => r.active && r.type === "dama_boss");
+    if (boss) return [boss.x, groundY(boss.x, boss.z) + 3.08, boss.z];
+    return [0, H(0, -43.2) + 3.48, -43.2];
+  }
+  if (target && target.kind === "person") {
+    const v = people[target.i];
+    if (v && v.g && v.g.visible) return [v.g.position.x, v.g.position.y + 1.58, v.g.position.z];
+  }
+  if (target && target.kind === "n_npc") {
+    const n = neighborNpcs.find(x => x.id === target.id);
+    if (n && n.g) return [n.g.position.x, n.g.position.y + 1.60, n.g.position.z];
+  }
+  if (target && typeof target.x === "number") return [target.x, target.y ?? 1.5, target.z];
+  return null;
+}
+
+function clearBubbles() {
+  while (activeBubbles.length) {
+    const b = activeBubbles.pop();
+    if (b.el) b.el.remove();
+  }
+  const layer = $("bubble-layer");
+  if (layer) layer.innerHTML = "";
+}
+
+function speakBubble(target, speaker, text, style = "npc", dur = 4.2) {
+  const layer = $("bubble-layer");
+  if (!layer || !text) return;
+  for (let i = activeBubbles.length - 1; i >= 0; i--) {
+    if (activeBubbles[i].speaker === speaker) {
+      activeBubbles[i].el.remove();
+      activeBubbles.splice(i, 1);
+    }
+  }
+  while (activeBubbles.length >= 3) {
+    const old = activeBubbles.shift();
+    if (old && old.el) old.el.remove();
+  }
+  const el = document.createElement("div");
+  el.className = `speech-bubble ${style || "npc"}`;
+  el.style.display = "none";
+  const nm = document.createElement("span");
+  nm.className = "sp-name";
+  nm.textContent = speaker;
+  const body = document.createElement("span");
+  body.textContent = text;
+  el.append(nm, body);
+  layer.appendChild(el);
+  activeBubbles.push({ target, speaker, el, ttl: dur });
+  const cCam = (typeof story !== "undefined" && story.active && typeof intro3D !== "undefined" && intro3D) ? intro3D.introCam : (typeof cam !== "undefined" ? cam : null);
+  if (cCam) updateBubbles(cCam, 0);
+}
+
+function updateBubbles(activeCam, dt = 0.016) {
+  if (!activeCam || activeBubbles.length === 0) return;
+  activeCam.updateMatrixWorld();
+  const st = document.body.dataset.state;
+  const hideAll = st === "title" || st === "paused" || st === "gameover";
+  const maxY = st === "story" ? window.innerHeight - 172 : window.innerHeight - 108;
+  for (let i = activeBubbles.length - 1; i >= 0; i--) {
+    const b = activeBubbles[i];
+    b.ttl -= dt;
+    if (b.ttl <= 0) {
+      b.el.remove();
+      activeBubbles.splice(i, 1);
+      continue;
+    }
+    if (hideAll) { b.el.style.display = "none"; continue; }
+    const pos = resolveBubblePos(b.target);
+    if (!pos) { b.el.style.display = "none"; continue; }
+    _bProj.set(pos[0], pos[1], pos[2]).project(activeCam);
+    if (_bProj.z < -1 || _bProj.z > 1) {
+      b.el.style.display = "none";
+      continue;
+    }
+    const sx = Math.max(96, Math.min(window.innerWidth - 96, (_bProj.x * 0.5 + 0.5) * window.innerWidth));
+    const sy = Math.max(76, Math.min(maxY, (-_bProj.y * 0.5 + 0.5) * window.innerHeight));
+    b.el.style.display = "block";
+    b.el.style.left = sx + "px";
+    b.el.style.top = sy + "px";
+    b.el.style.opacity = b.ttl < 0.45 ? String(Math.max(0, b.ttl / 0.45)) : "1";
+  }
 }
 
 function say(t) {
@@ -3677,16 +4071,18 @@ function init(mode = selectedGameMode) {
     day: 1, t: 0.36, coins: m === "apoc" ? 32 : 35,
     inv: { patata: 6, pastanaga: 4, blat: 3, carbassa: 0, maduixa: 0, col: 0, baies: 0, bolets: 0, herbes: 1, plomes: 0, ous: 0, llet: 2, llana: 0, llenya: 10, pedra: 4, ferro: m === "apoc" ? 2 : 1, cristall: 0, carn: 0, pa: 1, guisat: 0, formatge: 0, pastis: 0, manta: 0, espelma: 0, remei: 1, furia: 0, sidra: 0, fusta_obra: 0, saltermal: 0 },
     wx: 0, nextWx: 0, owned: 4, coop: false, sheepfold: false, dog: false, ws: false, sinia: false, lanterns: false, apothecary: false, bell: false, h3: false, hlvl: 1, toolLvl: 1, fanal: false,
-    mill: false, watchtower: false, palisade: false, swordLvl: 1, armorLvl: 1, spaBuilt: false, roadSafe: false, guildCharter: false,
+    mill: false, watchtower: false, palisade: false, swordLvl: 1, armorLvl: 1, runaLlamp: false, spaBuilt: false, roadSafe: false, guildCharter: false,
     gl: [1, 1, 0, 0, 0], hl: [0, 0, 0, 0], sl: [0, 0, 0, 0],
     gm: [75, 75, 75, 75, 75], hm: [75, 75, 75, 75], sm: [75, 75, 75, 75],
     fire: [2, 2, 0], braziers: [0, 0], auto: true, af: true, seed: 1,
-    harv: 0, hunted: 0, minedCrystal: 0, ordersDone: 0, raidsWon: 0, patrolsWon: 0, caravansSent: 0,
+    harv: 0, hunted: 0, minedCrystal: 0, ordersDone: 0, raidsWon: 0, patrolsWon: 0, densCleared: 0, caravansSent: 0,
     ach: {}, over: false, won: false, endless: false,
     faith: 5, blessed: 0, frostMelt: 0, sac: 0, rm: 0, dbl: 0, pev: -1, sel: 0, hi: 0, bellRungDay: 0, dl: [],
     found: { summit: false, neighbor: false, torrent: false, thermal: false, whitepeaks: false }, loreRead: {}, mysteries: {}, mysticHp: false, townPact: false, damaBlessings: 0, damaTalkedDay: 0, rocSharpenDay: 0,
     furyDay: 0, damaTrialWon: false, damaTrialActive: false, torrentPanDay: 0, thermalBuffDay: 0, thermalSaltDay: 0, tavernFeastDay: 0, councilFestDay: 0,
     patrolCd: [0, 0, 0], battleContext: "village",
+    helpers: { p0: false, p1: false, p2: false, guard: false },
+    activePatrolIdx: -1, activeDenIdx: -1, damaFinalActive: false, damaSlain: false,
     shops: { bakery: 1, tavern: 1, sawshop: 1, farmshop: 1 },
     econ: { trend: rollEconTrend(), lastTax: 0, shopRev: 0 },
     selTown: 0, tradeTrust: [1, 1, 1], tradeMult: rollTradeMarket(),
@@ -3709,7 +4105,7 @@ function init(mode = selectedGameMode) {
   raiders.forEach(r => { r.active = false; r.koT = 0; r.stunT = 0; r.g.visible = false; r.g.rotation.set(0, 0, 0); });
   projPool.forEach(p => { p.visible = false; p.userData.active = false; });
   telePool.forEach(t => { t.visible = false; t.userData.active = false; });
-  Object.assign(hero, { x: 0, z: 1.2, yOff: 0, vy: 0, vx: 0, vz: 0, hp: 100, maxHp: 100, stamina: 100, grounded: true, facing: 0, swingT: 0, cd: 0, hurtT: 0, squash: 1, combo: 0, comboT: 0, dashT: 0, dashCd: 0, bashCd: 0, shotCd: 0, iframeT: 0, spinT: 0, bashT: 0 });
+  Object.assign(hero, { x: -1.45, z: 1.45, yOff: 0, vy: 0, vx: 0, vz: 0, hp: 100, maxHp: 100, stamina: 100, grounded: true, facing: 0, swingT: 0, cd: 0, hurtT: 0, squash: 1, combo: 0, comboT: 0, dashT: 0, dashCd: 0, bashCd: 0, shotCd: 0, spinCd: 0, iframeT: 0, spinT: 0, bashT: 0 });
   heroGroup.position.set(hero.x, groundY(hero.x, hero.z), hero.z);
   upgradeHeroWeapon();
   S.wx = 0;
@@ -3756,7 +4152,15 @@ function load() {
     if (S.mysticHp == null) S.mysticHp = false;
     if (S.swordLvl == null) S.swordLvl = 1;
     if (S.armorLvl == null) S.armorLvl = 1;
+    if (S.runaLlamp == null) S.runaLlamp = false;
+    if (S.densCleared == null) S.densCleared = 0;
     if (!S.patrolCd) S.patrolCd = [0, 0, 0];
+    if (!S.helpers) S.helpers = { p0: false, p1: false, p2: false, guard: !!S.damaTrialWon };
+    else { S.helpers = { p0: false, p1: false, p2: false, guard: false, ...S.helpers }; if (S.damaTrialWon) S.helpers.guard = true; }
+    S.activePatrolIdx = -1;
+    S.activeDenIdx = -1;
+    S.damaFinalActive = false;
+    if (S.damaSlain == null) S.damaSlain = false;
     if (!S.mode) S.mode = "classic";
     if (!S.apoc) S.apoc = { obedience: 72, resist: 0, decreeIdx: 0, tribute: rollApocTribute(S.day || 1), tributesPaid: 0, missedDays: 0, purgesWon: 0, resistDay: 0, sabotageDay: 0, rallyDay: 0, whisperDay: 0, uprisingActive: false };
     S.apoc.uprisingActive = false;
@@ -3815,14 +4219,15 @@ function updateRaidBar() {
     return;
   }
   bar.classList.add("on");
-  const nm = t => t === "boss" ? "👑 Rei Gòlem" : t === "icewraith" ? "❄️ Espectre" : t === "golem" ? "🗿 Gòlem" : t === "bandit" ? "🏹 Bandit" : "🐺 Llop";
+  const nm = t => t === "dama_boss" ? "👑 La Dama de les Neus" : t === "boss" ? "👑 Rei Gòlem" : t === "darkknight" ? "⚔️ Cavaller Fosc" : t === "shadowmage" ? "🔮 Mag d'Ombra" : t === "icewraith" ? "❄️ Espectre" : t === "golem" ? "🗿 Gòlem" : t === "bandit" ? "🏹 Bandit" : t === "frostwolf" ? "❄️ Llop de Gel" : "🐺 Llop";
   const names = active.map(r => nm(r.type)).join(" · ");
-  const title = S.damaTrialActive ? "🏔️ Prova del Cim" : S.battleContext === "patrol" ? "🚩 Patrulla Hostil" : "⚔️ Combat Actiu";
+  const title = S.damaFinalActive ? "👑 Batalla Final: La Dama" : S.damaTrialActive ? "🏔️ Prova del Cim" : S.battleContext === "den" && S.activeDenIdx >= 0 ? `⚔️ ${COMBAT_DENS[S.activeDenIdx].name}` : S.battleContext === "patrol" && S.activePatrolIdx >= 0 ? `🚩 ${HELPER_DEFS[S.activePatrolIdx].name}` : "⚔️ Combat Actiu";
   const furyNote = S.day <= (S.furyDay || 0) ? ` <span style="color:#ffd43b">🔥FÚRIA</span>` : "";
   bar.innerHTML = `<span><b>${title} (${active.length})</b>${furyNote} · ${names}</span>` +
     `<span style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">` +
-    `<button type="button" class="cbtn" data-a="c_atk" title="Combo 3 cops">⚔️ [F] Espasa</button>` +
-    `<button type="button" class="cbtn" data-a="c_bash" ${hero.bashCd > 0 ? "disabled" : ""} title="Atordeix i rebutja projectils">🛡️ [G] Escut${hero.bashCd > 0 ? " " + hero.bashCd.toFixed(1) + "s" : ""}</button>` +
+    `<button type="button" class="cbtn" data-a="c_atk" title="Combo 3 cops amb ona creixent">⚔️ [F] Espasa</button>` +
+    `<button type="button" class="cbtn" data-a="c_bash" ${hero.bashCd > 0 ? "disabled" : ""} title="Atordeix i reflecteix projectils">🛡️ [G] Escut${hero.bashCd > 0 ? " " + hero.bashCd.toFixed(1) + "s" : ""}</button>` +
+    `<button type="button" class="cbtn" data-a="c_spin" ${(hero.spinCd || 0) > 0 ? "disabled" : ""} title="Remolí d'estels 360° que trenca projectils">🌀 [X] Remolí${(hero.spinCd || 0) > 0 ? " " + hero.spinCd.toFixed(1) + "s" : ""}</button>` +
     `<button type="button" class="cbtn" data-a="c_dash" ${hero.dashCd > 0 ? "disabled" : ""} title="Esquiva invulnerable">💨 [R] Esquiva</button>` +
     `<button type="button" class="cbtn" data-a="c_shot" ${hero.shotCd > 0 ? "disabled" : ""} title="Tret a distància">🏹 [T] Tret</button>` +
     `<button type="button" class="cbtn" data-a="c_heal" title="Curar salut">🧪 [Q] Curar</button>` +
@@ -3861,9 +4266,10 @@ function checkAch() {
 function hud() {
   const h = S.t * 24, moIdx = Math.floor((S.day - 1) / 5) % 12;
   const al = people.filter(v => v.alive).length;
+  const chap = currentChapterInfo();
   const apocDay = S.mode === "apoc" ? ` · <b style="color:#ff6b72">🩸 Dia ${Math.min(25, S.day)}/25</b>` : "";
   $("hud-left").innerHTML =
-    `<b>${(S.day - 1) % 5 + 1} ${MN[moIdx]}</b> · Any ${Math.floor((S.day - 1) / 60) + 1} · <span class="num">${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor(h % 1 * 60)).padStart(2, "0")}</span> · ${SEAS[season()]} · ${WX[S.wx]} <span class="num">${Math.round(tempAt(h))}°C</span> <small style="color:var(--mu)" title="Previsió per demà">(Demà ${WX[S.nextWx].slice(0, 2)})</small> · <span style="color:var(--ac);font-weight:600">📍 ${heroRegion().label}</span>${apocDay}`;
+    `<b>${(S.day - 1) % 5 + 1} ${MN[moIdx]}</b> · Any ${Math.floor((S.day - 1) / 60) + 1} · <span class="num">${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor(h % 1 * 60)).padStart(2, "0")}</span> · ${SEAS[season()]} · ${WX[S.wx]} <span class="num">${Math.round(tempAt(h))}°C</span> <small style="color:var(--mu)" title="Previsió per demà">(Demà ${WX[S.nextWx].slice(0, 2)})</small> · <span style="color:var(--ac);font-weight:600">📍 ${heroRegion().label}</span> · <span style="color:#ffd8a8" title="${chap.name}">${chap.code} · 💀${helpersDefeatedCount()}/4</span>${apocDay}`;
   const foodSum = FOOD.reduce((a, k) => a + S.inv[k], 0);
   const apocRes = (S.mode === "apoc" && S.apoc)
     ? `<span class="res-item" style="color:${S.apoc.tribute?.paid ? "#8ce99a" : "#ff8787"}" title="Submissió · Tribut · Resistència Clandestina">🩸${Math.round(S.apoc.obedience)}% · ${S.apoc.tribute?.paid ? "Tribut ✔" : "Tribut ⏳"} · ✊${Math.round(S.apoc.resist)}%</span>`
@@ -4136,14 +4542,20 @@ function modal() {
     const dNorth = Math.round(Math.hypot(hero.x - NORTH_PEAK_PT[0], hero.z - NORTH_PEAK_PT[1]));
     const dFarm = Math.round(Math.hypot(hero.x, hero.z));
     const mysCount = Object.keys(S.mysteries || {}).length;
+    const chap = currentChapterInfo();
     h += `<h3>🗺️ Mapa de la Serralada i Rutes</h3>`;
+    h += `<div class="dlg-effect" style="margin-bottom:8px"><b>${chap.code}: ${chap.name}</b> · Ajudants de la Dama abatuts: <b>${helpersDefeatedCount()}/4</b><br><small>${HELPER_DEFS.map(hd => `${S.helpers?.[hd.id] ? "✅" : "⚔️"} ${hd.name} (${hd.loc})`).join(" · ")}</small></div>`;
     h += `<p style="color:var(--mu)">Ets a: <b style="color:var(--ac)">${reg.label}</b>. Explora el Manantial Termal a l'oest, puja al Cim de la Dama, escala les Muntanyes Blanques nevades o viatja a Coll del Sol.</p>`;
     h += `<div class="v-card"><div class="v-top"><span>🏡 <b>Farmia (3 Barris · 4 Botigues)</b> <small style="color:var(--mu)">(${dFarm}m)</small></span><button type="button" data-a="fasttravel" data-b="farmia">🏡 Anar a Farmia</button></div><div class="v-meta"><span class="chip">Barri de la Plaça · Barri de les Hortes · Barri del Torrent</span></div></div>`;
     h += `<div class="v-card"><div class="v-top"><span>♨️ <b>Manantial Termal</b> <small style="color:var(--mu)">(${dSpa}m · oest del Torrent)</small></span>${S.found.thermal ? `<button type="button" class="pri" data-a="fasttravel" data-b="thermal">♨️ Anar al Manantial</button>` : `<button type="button" data-a="cam_to" data-b="3">👁️ Mirar Manantial</button>`}</div><div class="v-meta"><span class="chip">${S.found.thermal ? "✅ Descobert" : "🧭 Creua el Pont del Torrent i segueix les pedres cap a l'oest"}</span><span class="chip">Banys curatius · Sals termals</span></div></div>`;
     h += `<div class="v-card"><div class="v-top"><span>🏔️ <b>Cim i Santuari de la Dama</b> <small style="color:var(--mu)">(${dSum}m · +15m altitud)</small></span>${S.found.summit ? `<button type="button" class="pri" data-a="fasttravel" data-b="summit">⛰️ Pujar al Cim</button>` : `<button type="button" data-a="cam_to" data-b="5">👁️ Mirar el Cim</button>`}</div><div class="v-meta"><span class="chip">${S.found.summit ? "✅ Descobert" : "🧭 Surt pel camí nord-oest darrere la Caravana"}</span><span class="chip">La Dama · Monòlit · Herbes i Cristalls</span></div></div>`;
     h += `<div class="v-card"><div class="v-top"><span>❄️ <b>Muntanyes Blanques (3 Cims Nevats)</b> <small style="color:var(--mu)">(${dNorth}m · fins +28m)</small></span>${S.found.whitepeaks ? `<span><button type="button" data-a="fasttravel" data-b="west_peak">🏔️ Ponent</button> <button type="button" class="pri" data-a="fasttravel" data-b="north_peak">❄️ Nord</button> <button type="button" data-a="fasttravel" data-b="east_peak">🏔️ Llevant</button></span>` : `<button type="button" data-a="cam_to" data-b="7">👁️ Mirar Muntanyes Blanques</button>`}</div><div class="v-meta"><span class="chip">${S.found.whitepeaks ? "✅ Cims blancs escalats" : "🧭 Puja pel Cim de la Dama, pel Manantial Termal o per Coll del Sol"}</span><span class="chip">Observatori Gelat · Cor Partit · Cova del Ressò</span></div></div>`;
     h += `<div class="v-card"><div class="v-top"><span>🏘️ <b>Coll del Sol</b> (Ciutat veïna) <small style="color:var(--mu)">(${dTown}m · est)</small></span>${S.found.neighbor ? `<button type="button" class="pri" data-a="fasttravel" data-b="neighbor">🏘️ Anar a Coll del Sol</button>` : `<button type="button" data-a="cam_to" data-b="6">👁️ Mirar Coll del Sol</button>`}</div><div class="v-meta"><span class="chip">${S.found.neighbor ? "✅ Descobert" : "🧭 Surt pel camí est passat el Taller"}</span><span class="chip">Consell · Mercat · Sastreria · Gremi · Posada · Forja</span>${S.townPact ? `<span class="chip" style="color:var(--ok)">🤝 Pacte signat (+15%)</span>` : ""}</div></div>`;
-    h += `<div class="r" style="margin-top:8px"><span>🔮 Misteris descoberts: <b>${mysCount}/${MYSTERY_DEFS.length}</b></span><span>📜 Esteles: <b>${Object.keys(S.loreRead || {}).length}/2</b> · 🙏 Benediccions: <b>${S.damaBlessings || 0}</b></span></div>`;
+    h += `<h4>⚔️ Arenas i Desafiaments de Combat (Repetibles!)</h4>` +
+      COMBAT_DENS.map((cd, di) =>
+        `<div class="v-card"><div class="v-top"><span>⚔️ <b>${cd.name}</b> <small style="color:var(--ac)">(${cd.rewText})</small></span><button type="button" class="dng" data-a="den_battle" data-b="${di}">⚔️ Combatre</button></div><div class="v-meta"><span class="chip">${cd.desc}</span></div></div>`
+      ).join("");
+    h += `<div class="r" style="margin-top:8px"><span>🔮 Misteris descoberts: <b>${mysCount}/${MYSTERY_DEFS.length}</b></span><span>📜 Esteles: <b>${Object.keys(S.loreRead || {}).length}/2</b> · 🙏 Benediccions: <b>${S.damaBlessings || 0}</b> · ⚔️ Arenas vençudes: <b>${S.densCleared || 0}</b></span></div>`;
   }
   else if (mt === "thermal") {
     const buffLeft = Math.max(0, (S.thermalBuffDay || 0) - S.day + 1);
@@ -4224,7 +4636,7 @@ function modal() {
     h += `<h3>⚒️ Forja d'en Roc · Coll del Sol</h3><p style="color:var(--mu)">El mestre ferrer Roc treballa el ferro alpí amb brasa blanca.</p>`;
     h += `<div class="r"><span>⚔️ Esmolar l'espasa de la Batllessa (+8 dany durant 4 dies)</span><button type="button" class="pri" data-a="nforge_sharp" ${S.coins < 12 ? "disabled" : ""}>Esmolar (−12🪙)</button></div>`;
     h += `<div class="r"><span>⛓️ Fondre 4 🪨 Pedra + 2 🪵 Llenya → +2 ⛓️ Ferro</span><button type="button" data-a="nforge_smelt" ${S.inv.pedra < 4 || S.inv.llenya < 2 ? "disabled" : ""}>Fondre</button></div>`;
-    if (S.swordLvl < 3) h += `<div class="r"><span>🗡️ Forjar Espasa d'Acer Nv.${S.swordLvl + 1} (32🪙 + 3⛓️)</span><button type="button" data-a="nforge_sword" ${S.coins < 32 || S.inv.ferro < 3 ? "disabled" : ""}>Forjar</button></div>`;
+    if (S.swordLvl < 4) h += `<div class="r"><span>🗡️ Forjar Espasa d'Acer Nv.${S.swordLvl + 1} (32🪙 + 3⛓️)</span><button type="button" data-a="nforge_sword" ${S.coins < 32 || S.inv.ferro < 3 ? "disabled" : ""}>Forjar</button></div>`;
   }
   else if (mt === "ncouncil") {
     h += `<h3>🏛️ Casa del Consell · Coll del Sol</h3><p style="color:var(--mu)">Seu municipal i Torre del Rellotge. Des d'aquí es coordinen la defensa i els tractats entre Farmia i Coll del Sol.</p>`;
@@ -4363,8 +4775,13 @@ function modal() {
   }
   else if (mt === "ob") {
     const done = GO.filter(([, f]) => f()).length;
-    h += `<h3>🎯 Fites de Farmia (${done}/${GO.length})</h3>` +
+    const chap = currentChapterInfo();
+    h += `<h3>🎯 Fites i Història de Farmia (${done}/${GO.length})</h3>` +
       `<div class="tabs"><button type="button" data-a="ob">Fites</button><button type="button" data-a="dl">📜 Diari del poble</button></div>` +
+      `<div class="dlg-effect" style="margin-bottom:8px"><b>📖 ${chap.code} · ${chap.name}</b><br>` +
+      `<small>Per acabar el joc definitivament has d'abatre els <b>4 Ajudants</b> (${helpersDefeatedCount()}/4) i després <b>matar la Dama de les Neus</b> al Cim:</small><br>` +
+      HELPER_DEFS.map(hd => `<small style="display:inline-block;margin:3px 6px 0 0">${S.helpers?.[hd.id] ? "✅" : "⬜"} <b>${hd.name}</b> (${hd.loc})</small>`).join("") +
+      `<br><small style="margin-top:4px;display:inline-block">${S.damaSlain ? "✅ 👑 La Dama de les Neus derrotada!" : allHelpersDead() ? "🔥 Tots 4 ajudants han caigut! Parla amb la Dama al Cim per a la Batalla Final!" : "⬜ 👑 La Dama de les Neus (espera al Cim)"}</small></div>` +
       GO.map(([n, f]) => `<div class="r"><span>${f() ? "✅" : "⬜"} ${n}</span></div>`).join("");
   }
   else if (mt === "dl") {
@@ -4375,11 +4792,11 @@ function modal() {
   else if (mt === "lore") {
     const mysN = Object.keys((S && S.mysteries) || {}).length;
     h += `<h3>📜 Lore de Farmia (Guia Clara)</h3>`;
-    h += `<div class="lore-sec"><b>1. Qui ets i com comença tot</b><p>Ets una viatgera que puja per un cingle sota una nit molt plujosa. En travessar una franja de boira espessa apareixes a Farmia, un poble suspès sobre un mar de núvols, on assumeixes el càrrec de Batllessa per organitzar els veïns i evitar que la comunitat mori de fam o de fred.</p></div>`;
-    h += `<div class="lore-sec"><b>2. Qui és la Dama de les Neus i quin és el seu pla</b><p>La Dama no és una deessa protectora. Fa segles era una fetillera que va tancar tots els passos de la vall amb boira per impedir que ningú en marxés, i va amagar el seu cor dins una esquerda de cristall a les muntanyes blanques. A través del Monòlit del Cim absorbeix l'energia de les espelmes, els cristalls i les ofrenes del poble per congelar tota la serralada en un Hivern Etern. També utilitza la Lluna Roja per enviar llops, bandits, espectres de gel i gòlems contra Farmia.</p></div>`;
-    h += `<div class="lore-sec"><b>3. El Món: Barris, Viles i Muntanyes Blanques</b><p><b>Farmia (centre):</b> té 3 barris (Plaça, Hortes i Torrent) i 4 botigues (Forn, Taverna, Serradora i Bodega).<br><b>Manantial Termal (oest):</b> passat el Pont del Torrent; cura tota la salut quan t'hi banyes i dona sals termals.<br><b>Coll del Sol (est):</b> ciutat veïna més gran amb Mercat, Forja d'en Roc, Casa del Consell, Posada, Sastreria i Gremi de Traginers.<br><b>Cim i Muntanyes Blanques (nord):</b> des del Cim de la Dama, des del Manantial o des de Coll del Sol pots escalar les tres muntanyes blanques nevades: Pic Blanc de Ponent, Agulla Blanca del Nord (+28m) i Pic Blanc de Llevant.</p></div>`;
-    h += `<div class="lore-sec"><b>4. Els 4 Misteris de la Vall (${mysN}/4 descoberts)</b><p>• <b>Observatori Gelat dels Antics (Pic Blanc de Ponent):</b> guarda les taules de la Lluna Roja i explica com la Dama va tancar la vall.<br>• <b>Sagrari del Cor Partit (Agulla Blanca del Nord):</b> conté el cor de la Dama; visitar-lo dona +10❤️ màxims permanents.<br>• <b>Cova del Ressò Blanc (Pic Blanc de Llevant):</b> demostra com les venes geotèrmiques sota les muntanyes blanques escalfen el Manantial Termal i Coll del Sol.<br>• <b>Rellotge d'Ombra del Bosc (nord-oest de Farmia):</b> marca l'arribada de les incursions nocturnes.</p></div>`;
-    h += `<div class="lore-sec"><b>5. Els dos Modes de Joc i com guanyar</b><p>• <b>Mode Clàssic:</b> gestiona cultius, ramats, botigues i comerç, millora l'espasa i l'armadura, i guanya construint el Fanal de la Vall o vencent els guardians al Cim.<br>• <b>Mode Apocalíptic:</b> vius sota la dictadura directa de la Dama. Cada dia has de pagar el Tribut Imperial abans de mitjanit sota decrets que empitjoren el fred i el consum. Guanyes sobrevivint 25 dies o portant la Resistència Clandestina al 100% per derrotar la Guàrdia Imperial en la Insurrecció.</p></div>`;
+    h += `<div class="lore-sec"><b>1. Qui ets i com comença tot</b><p>Ets una viatgera que puja per un cingle sota una nit molt plujosa. En travessar una franja de boira espessa apareixes a Farmia, un poble suspès sobre un mar de núvols, on assumeixes el càrrec de Batllessa per organitzar els veïns i alliberar la vall de l'Hivern Etern.</p></div>`;
+    h += `<div class="lore-sec"><b>2. La Dama de les Neus i els seus 4 Ajudants</b><p>La Dama no és cap protectora: va tancar els passos amb boira i amagà el seu cor dins les muntanyes blanques per xuclar fervor i cristalls sota la Lluna Roja. Per protegir el seu tron va nomenar <b>4 ajudants</b> que vigilen els passos:<br>• <b>Capità Fenrir</b> (Patrulla del Pas dels Llops)<br>• <b>Comandant Brasa-Negra</b> (Guàrdia del Pas del Sol)<br>• <b>Ànima d'Obaga</b> (Guardians del Gel del Cim)<br>• <b>Rei Gòlem</b> (Prova del Cim davant el Monòlit)</p></div>`;
+    h += `<div class="lore-sec"><b>3. El Món: Barris, Viles i Muntanyes Blanques</b><p><b>Farmia (centre):</b> 3 barris (Plaça, Hortes i Torrent) i 4 botigues (Forn, Taverna, Serradora i Bodega).<br><b>Manantial Termal (oest):</b> passat el Pont del Torrent; cura tota la salut i dona sals termals.<br><b>Coll del Sol (est):</b> ciutat veïna amb Mercat, Forja d'en Roc, Casa del Consell, Posada, Sastreria i Gremi.<br><b>Muntanyes Blanques (nord):</b> des del Cim, del Manantial o de Coll del Sol pots escalar els 3 cims nevats fins a +28m.</p></div>`;
+    h += `<div class="lore-sec"><b>4. Els 4 Misteris de la Vall (${mysN}/4 descoberts)</b><p>• <b>Observatori Gelat dels Antics (Pic Blanc de Ponent):</b> guarda les taules de la Lluna Roja i revela com la Dama va segellar la vall.<br>• <b>Sagrari del Cor Partit (Agulla Blanca del Nord):</b> guarda l'empremta del cor trencat de la Dama (+10❤️ màx. permanents).<br>• <b>Cova del Ressò Blanc (Pic Blanc de Llevant):</b> venes geotèrmiques sota la neu.<br>• <b>Rellotge d'Ombra del Bosc (nord-oest de Farmia):</b> anuncia els atacs nocturns.</p></div>`;
+    h += `<div class="lore-sec"><b>5. Combat, Habilitats i Com Guanyar</b><p>• <b>Armes i habilitats:</b> combina <b>[F] Espasa</b> (el 3r cop llança ona d'energia!), <b>[G] Escut</b> (reflecteix projectils!), <b>[X] Remolí d'Estels</b> (360°), <b>[R] Esquiva</b> i <b>[T] Tret</b>. Pots forjar l'Espasa i l'Armadura fins a <b>Nv.4</b>, gravar la <b>Runa del Llamp ⚡</b> i reptar les <b>3 Arenas de Combat</b> (Llops de Gel, Mags d'Ombra i Cavallers Foscos) sempre que vulguis.<br>• <b>Victòria definitiva:</b> derrota tots <b>4 ajudants</b> (${helpersDefeatedCount()}/4) i puja al Cim per desafiar i <b>matar la Dama de les Neus</b> en persona.<br>• <b>Mode Apocalíptic extra:</b> també pots resistir 25 dies pagant el Tribut Imperial diari o dur la Resistència al 100% i liderar la Insurrecció un cop morts els 4 ajudants.</p></div>`;
     h += `<div class="r" style="margin-top:8px"><span>Vols tornar a veure la història inicial?</span><button type="button" data-a="replaystory">📖 Veure història</button></div>`;
   }
   else if (mt === "credits") {
@@ -4733,22 +5150,22 @@ function checkVictory(reason) {
   S.won = true; S.over = true; paused = true;
   document.body.dataset.state = "gameover";
   sfx.ach();
-  if (reason === "rebellion") {
+  if (reason === "dama_slain") {
+    $("end-title").textContent = "👑 Caiguda de la Dama de les Neus!";
+    $("end-desc").textContent = "Has abatut tots quatre ajudants i has derrotat la Dama de les Neus al Cim! La boira s'esvaeix, el Cor de Gel Etern es trenca i Farmia respira lliure per sempre.";
+  } else if (reason === "rebellion") {
     $("end-title").textContent = "🔥 Caiguda de la Tirana!";
-    $("end-desc").textContent = "La resistència de Farmia ha derrotat la Guàrdia Imperial del Cim! La dictadura de la Dama s'ensorra i la vall torna a ser lliure.";
+    $("end-desc").textContent = "La resistència de Farmia ha derrotat els ajudants i la Dama en persona! La dictadura s'ensorra i la vall torna a ser lliure.";
   } else if (reason === "apoc_survive") {
     $("end-title").textContent = "🩸 Supervivent de la Dictadura";
     $("end-desc").textContent = "Has resistit 25 dies sota els decrets implacables i els tributs del Cor de Gel. Farmia continua dempeus malgrat la Dama!";
-  } else if (reason === "pact") {
-    $("end-title").textContent = "🕯️ El Pacte del Cim";
-    $("end-desc").textContent = "El Monòlit s'encén amb fervor absolut. La Dama beneeix per sempre les terres de Farmia.";
   } else {
     $("end-title").textContent = "✨ Triomf de Farmia";
-    $("end-desc").textContent = "El Fanal de la Vall il·lumina la muntanya sencera. El poble ha vençut la foscor i l'hivern!";
+    $("end-desc").textContent = "El poble ha vençut la foscor i l'hivern!";
   }
   $("end-stats").innerHTML =
     `<div class="stat-box"><small>Dies resistits</small><strong>${S.day}</strong></div>` +
-    `<div class="stat-box"><small>Veïns vius</small><strong>${people.filter(v => v.alive).length}</strong></div>` +
+    `<div class="stat-box"><small>Ajudants abatuts</small><strong>${helpersDefeatedCount()}/4</strong></div>` +
     `<div class="stat-box"><small>Atacs vençuts</small><strong>${S.raidsWon}</strong></div>` +
     `<div class="stat-box"><small>${S.mode === "apoc" ? "Tributs pagats" : "Monedes"}</small><strong>${S.mode === "apoc" ? (S.apoc?.tributesPaid || 0) : S.coins}</strong></div>`;
   $("end-continue").style.display = "inline-flex";
@@ -4759,7 +5176,7 @@ function spawnRaid(count = 2, allowBandit = true, allowGolem = false, opts = {})
   const spawns = opts.spawns || [[-14.8, -10.5], [13.5, -10.2], [-13.5, 5.8], [13.2, 8.2], [-3.5, -14.2], [6.5, -13.5]];
   S.battleContext = opts.context || "village";
   let spawned = 0;
-  const hpMult = opts.context === "trial" ? 1.0 : (S.palisade ? 0.8 : 1.0);
+  const hpMult = (opts.context === "trial" || opts.context === "dama_final") ? 1.0 : (S.palisade ? 0.8 : 1.0);
   for (let idx = 0; idx < MAX_RAIDERS && spawned < count; idx++) {
     const r = raiders[idx];
     if (r.active) continue;
@@ -4774,12 +5191,13 @@ function spawnRaid(count = 2, allowBandit = true, allowGolem = false, opts = {})
     r.active = true;
     r.koT = 0;
     r.stunT = 0;
+    r.bossPhase = 0;
     r.type = type;
     r.x = spPt[0];
     r.z = spPt[1];
     r.vx = 0;
     r.vz = 0;
-    const baseHp = type === "boss" ? 165 : type === "golem" ? 88 : type === "icewraith" ? 54 : type === "bandit" ? 44 : 30;
+    const baseHp = type === "dama_boss" ? 280 : type === "boss" ? 165 : type === "darkknight" ? 96 : type === "golem" ? 88 : type === "shadowmage" ? 58 : type === "icewraith" ? 54 : type === "bandit" ? 44 : type === "frostwolf" ? 38 : 30;
     r.maxHp = Math.round(baseHp * hpMult);
     r.hp = r.maxHp;
     r.flashT = 0;
@@ -4789,12 +5207,16 @@ function spawnRaid(count = 2, allowBandit = true, allowGolem = false, opts = {})
     r.aimX = hero.x;
     r.aimZ = hero.z;
     r.wolfParts.visible = type === "wolf";
+    if (r.frostWolfParts) r.frostWolfParts.visible = type === "frostwolf";
     r.banditParts.visible = type === "bandit";
     r.golemParts.visible = type === "golem";
     r.wraithParts.visible = type === "icewraith";
+    if (r.shadowMageParts) r.shadowMageParts.visible = type === "shadowmage";
+    if (r.darkKnightParts) r.darkKnightParts.visible = type === "darkknight";
     r.bossParts.visible = type === "boss";
-    r.hpBg.position.y = type === "boss" ? 3.5 : 2.55;
-    r.hpFg.position.set(0, type === "boss" ? 3.5 : 2.55, 0.01);
+    if (r.damaBossParts) r.damaBossParts.visible = type === "dama_boss";
+    r.hpBg.position.y = (type === "boss" || type === "dama_boss") ? 3.55 : type === "darkknight" ? 2.8 : 2.55;
+    r.hpFg.position.set(0, r.hpBg.position.y, 0.01);
     r.hpFg.scale.x = 1;
     r.g.rotation.set(0, 0, 0);
     r.g.scale.setScalar(1);
@@ -4810,30 +5232,78 @@ function spawnRaid(count = 2, allowBandit = true, allowGolem = false, opts = {})
 }
 
 function startPatrolBattle(idx) {
-  const ps = PATROL_SPOTS[idx];
-  if (!ps) return;
-  if (S.patrolCd && S.patrolCd[idx] > 0) return say(`✅ La zona de ${ps.name} ja està neta per avui!`);
+  const ps = PATROL_SPOTS[idx], hd = HELPER_DEFS[idx];
+  if (!ps || !hd) return;
+  const alreadyDead = !!(S.helpers && S.helpers["p" + idx]);
+  if (alreadyDead && S.patrolCd && S.patrolCd[idx] > 0) return say(`✅ ${hd.name} ja ha caigut i el pas està tranquil per avui!`);
   if (raiders.some(r => r.active)) return say("Acaba primer el combat actual!");
   S.patrolCd[idx] = 1;
+  S.activePatrolIdx = idx;
   const cx = ps.x, cz = ps.z;
   const spawns = [[cx - 2.6, cz + 1.8], [cx + 2.6, cz + 1.6], [cx, cz - 2.4]];
   spawnRaid(ps.count, ps.allowBandit, ps.allowGolem, {
     context: "patrol", spawns, includeWraith: ps.includeWraith, silent: true
   });
-  say(`🚩 Emboscada a ${ps.name}! Prepara l'espasa [F] i l'escut [G]!`);
+  speakBubble("hero", "Batllessa", `Ajudant ${hd.name}, aquí s'acaba el teu pas!`, "hero", 3.8);
+  say(`🚩 Emboscada contra ${hd.name} (${hd.title}) a ${ps.name}! Prepara l'espasa [F] i l'escut [G]!`);
+}
+
+function startDenBattle(idx, teleportNear = false) {
+  const cd = COMBAT_DENS[idx];
+  if (!cd) return;
+  if (raiders.some(r => r.active)) return say("Acaba primer el combat actual!");
+  if (teleportNear) {
+    cancelHeroAct();
+    hero.x = cd.x; hero.z = cd.z + 3.2; hero.vx = 0; hero.vz = 0; hero.yOff = 0; hero.vy = 0;
+    goCamPreset(0);
+  }
+  S.activeDenIdx = idx;
+  const cx = cd.x, cz = cd.z;
+  const spawns = [[cx - 3.0, cz - 1.6], [cx + 3.0, cz - 1.6], [cx - 2.2, cz - 3.2], [cx + 2.2, cz - 3.2]];
+  spawnRaid(cd.types.length, true, true, { context: "den", types: cd.types, spawns, silent: true });
+  speakBubble("hero", "Batllessa", `${cd.name}! A totes amb l'espasa [F] i el remolí [X]!`, "hero", 3.8);
+  say(`⚔️ ${cd.name}! Enemics d'elit a l'atac! Botí: ${cd.rewText}`);
+  refresh();
 }
 
 function startDamaTrial() {
   if (raiders.some(r => r.active)) return say("Acaba primer el combat actual!");
   mt = null; dlgState = null;
   S.damaTrialActive = true;
+  damaSpeak("Mostra'm si pots superar el meu Rei Gòlem abans de mirar-me als ulls!", "regal", true);
+  speakBubble("dama", "La Dama de les Neus", "Sentinella del Monòlit, aplasta aquesta intrusa!", "dama", 4.2);
   spawnRaid(3, true, false, {
     context: "trial",
     types: ["wolf", "icewraith", "boss"],
     spawns: [[-3.4, -41.6], [3.4, -41.2], [1.2, -39.4]],
     silent: true
   });
-  say("🏔️ Prova del Cim! El Rei Gòlem i un Espectre de Gel defensen el Monòlit!");
+  say("🏔️ Prova del Cim! L'ajudant Rei Gòlem i un Espectre de Gel defensen el Monòlit!");
+  refresh();
+}
+
+function startDamaFinalBattle() {
+  if (!allHelpersDead()) {
+    const rem = HELPER_DEFS.filter(h => !S.helpers?.[h.id]).map(h => h.name).join(", ");
+    damaSpeak("Encara vigilen els meus ajudants! Torna quan els hagis derrotat tots!", "regal", true);
+    speakBubble("dama", "La Dama de les Neus", `Encara falten: ${rem}!`, "dama", 4.8);
+    say(`⚔️ Cal matar tots 4 ajudants (${helpersDefeatedCount()}/4) abans de poder matar la Dama!`);
+    return;
+  }
+  if (raiders.some(r => r.active)) return say("Acaba primer el combat actual!");
+  mt = null; dlgState = null;
+  S.damaFinalActive = true;
+  S.battleContext = "dama_final";
+  damaSpirit.visible = false;
+  damaSpeak("Ja que has destruït els meus quatre seguidors… tasta la fúria del Cor de Gel Etern!", "furious", true);
+  speakBubble("dama", "La Dama de les Neus", "Prou! Aquí s'acaba la teva gosadia, Batllessa!", "dama", 5.0);
+  spawnRaid(2, false, false, {
+    context: "dama_final",
+    types: ["icewraith", "dama_boss"],
+    spawns: [[-2.8, -40.4], [0, -42.2]],
+    silent: true
+  });
+  say("👑 BATALLA FINAL! La Dama de les Neus baixa del tron! Mata-la amb [F], [G] i [T]!");
   refresh();
 }
 
@@ -4841,23 +5311,64 @@ function damageRaider(r, dmg, kx = 0, kz = 0) {
   if (!r || !r.active) return;
   r.hp -= dmg;
   r.flashT = 0.1;
-  const kbMul = r.type === "boss" ? 2.4 : 5.4;
+  const kbMul = (r.type === "boss" || r.type === "dama_boss") ? 2.2 : 5.4;
   r.vx += kx * kbMul;
   r.vz += kz * kbMul;
   const ry = groundY(r.x, r.z);
   sfx.hit();
   hitstopT = 0.036;
   camShake = Math.min(1, camShake + 0.35);
-  const pCol = r.type === "icewraith" ? 0x84e6ff : r.type === "boss" ? 0xff7038 : r.type === "golem" ? 0x9aa4b2 : 0xd9483b;
+  const pCol = r.type === "dama_boss" ? 0xff427a : r.type === "shadowmage" ? 0xb968ff : r.type === "darkknight" ? 0xff3b5c : r.type === "frostwolf" || r.type === "icewraith" ? 0x84e6ff : r.type === "boss" ? 0xff7038 : r.type === "golem" ? 0x9aa4b2 : 0xd9483b;
   spawnBurst(r.x, ry + 1.0, r.z, pCol, 10, 3.6);
   floatAt(r.x, ry + 2.1, r.z, `-${dmg}`, "#ff8787");
+  if (r.type === "dama_boss" && r.hp > 0) {
+    if (r.hp <= r.maxHp * 0.72 && r.bossPhase === 0) {
+      r.bossPhase = 1;
+      damaSpeak("Creus que l'acer pot trencar un hivern etern?!", "furious", true);
+      speakBubble("dama", "La Dama de les Neus", "Gel i tempesta! No passaràs d'aquí!", "dama", 4.0);
+      spawnBurst(r.x, ry + 1.5, r.z, 0x8ce8ff, 18, 4.4);
+    } else if (r.hp <= r.maxHp * 0.36 && r.bossPhase === 1) {
+      r.bossPhase = 2;
+      damaSpeak("El meu Cor de Gel s'esquerda… però us congelaré a tots!", "furious", true);
+      speakBubble("dama", "La Dama de les Neus", "El Cor de Gel em crema! Caureu amb mi!", "dama", 4.2);
+      spawnBurst(r.x, ry + 1.5, r.z, 0xff427a, 22, 4.8);
+    }
+  }
   if (r.hp <= 0) {
     r.active = false;
     r.koT = 0.38;
     spawnBurst(r.x, ry + 1.1, r.z, 0xffd269, 18, 4.4);
-    if (r.type === "boss") {
+    if (r.type === "dama_boss") {
+      S.coins += 120; S.inv.cristall += 3;
+      floatAt(r.x, ry + 2.6, r.z, "👑 LA DAMA DERROTADA!", "#ffd43b");
+      raiders.forEach(x => { if (x !== r && x.active) { x.active = false; x.koT = 0.3; } });
+      S.damaFinalActive = false;
+      const wasUprising = !!(S.mode === "apoc" && S.apoc && S.apoc.uprisingActive);
+      if (S.apoc) S.apoc.uprisingActive = false;
+      if (allHelpersDead()) {
+        S.damaSlain = true;
+        S.raidsWon++;
+        damaSpeak("No pot ser… el meu Cor de Gel es trenca… Farmia és lliure!", "defeat", true);
+        speakBubble("dama", "La Dama de les Neus", "El meu regnat de gel… s'ha acabat…", "dama", 5.0);
+        checkAch();
+        checkVictory(wasUprising ? "rebellion" : "dama_slain");
+        updateRaidBar();
+        refresh();
+        return;
+      } else {
+        damaSpeak("Encara queden els meus ajudants! Torna al Cim quan els hagis derrotat tots!", "regal", true);
+        speakBubble("dama", "La Dama de les Neus", "Encara em queden ajudants vius!", "dama", 4.6);
+        say("⚠️ La Dama retrocedeix! Encara has de matar tots 4 ajudants abans d'acabar amb ella!");
+      }
+    } else if (r.type === "boss") {
       S.coins += 45; S.inv.cristall += 1; S.inv.ferro += 3; S.inv.pedra += 3;
       floatAt(r.x, ry + 2.5, r.z, "+45🪙 +1💎 +3⛓️", "#ffd43b");
+    } else if (r.type === "darkknight") {
+      S.coins += 26; S.inv.ferro += 2; S.inv.cristall += 1;
+      floatAt(r.x, ry + 2.5, r.z, "+26🪙 +2⛓️ +1💎", "#ffb347");
+    } else if (r.type === "shadowmage") {
+      S.coins += 19; S.inv.cristall += 1; S.inv.herbes += 1;
+      floatAt(r.x, ry + 2.4, r.z, "+19🪙 +1💎 +1🌿", "#d896ff");
     } else if (r.type === "icewraith") {
       S.coins += 18; S.inv.cristall += 1;
       floatAt(r.x, ry + 2.4, r.z, "+18🪙 +1💎", "#8ce8ff");
@@ -4867,31 +5378,60 @@ function damageRaider(r, dmg, kx = 0, kz = 0) {
     } else if (r.type === "bandit") {
       S.coins += 14; S.inv.ferro += 1;
       floatAt(r.x, ry + 2.3, r.z, "+14🪙 +1⛓️", "#ffd43b");
+    } else if (r.type === "frostwolf") {
+      S.coins += 11; S.inv.carn += 1; S.inv.herbes += 1;
+      floatAt(r.x, ry + 2.3, r.z, "+11🪙 +1🥩 +1🌿", "#8ce8ff");
     } else {
       S.coins += 7; S.inv.carn += 1;
       floatAt(r.x, ry + 2.3, r.z, "+7🪙 +1🥩", "#ffd43b");
     }
     if (raiders.every(x => !x.active)) {
       S.raidsWon++;
-      if (S.battleContext === "patrol") S.patrolsWon = (S.patrolsWon || 0) + 1;
-      if (S.mode === "apoc" && S.apoc && S.apoc.uprisingActive) {
-        S.apoc.uprisingActive = false;
-        S.apoc.purgesWon = (S.apoc.purgesWon || 0) + 1;
-        sfx.ach();
-        people.forEach(v => { if (v.alive) mo(v, 15); });
-        checkVictory("rebellion");
-        updateRaidBar();
-        refresh();
-        return;
+      if (!S.helpers) S.helpers = { p0: false, p1: false, p2: false, guard: false };
+      if (S.battleContext === "den" && S.activeDenIdx >= 0) {
+        const cd = COMBAT_DENS[S.activeDenIdx];
+        S.activeDenIdx = -1;
+        S.densCleared = (S.densCleared || 0) + 1;
+        if (cd) {
+          S.coins += cd.coins; S.inv.cristall += cd.gem; S.inv.carn += cd.meat; S.inv.ferro += cd.iron; S.inv.herbes += cd.herbs;
+          say(`⚔️ ${cd.name} conquerida! Recompensa: ${cd.rewText}!`);
+        }
+      } else if (S.battleContext === "patrol") {
+        S.patrolsWon = (S.patrolsWon || 0) + 1;
+        const pidx = S.activePatrolIdx;
+        S.activePatrolIdx = -1;
+        if (pidx >= 0 && pidx <= 2) {
+          const hk = "p" + pidx;
+          const firstKill = !S.helpers[hk];
+          S.helpers[hk] = true;
+          if (firstKill) {
+            const hd = HELPER_DEFS[pidx];
+            speakBubble("hero", "Batllessa", `${hd.name} abatut! (${helpersDefeatedCount()}/4 ajudants)`, "hero", 4.5);
+            say(`💀 Ajudant derrotat: ${hd.name} (${helpersDefeatedCount()}/4)!`);
+            if (allHelpersDead()) {
+              damaSpeak("Tots quatre ajudants han caigut?! Puja al Cim si t'hi atreveixes, Batllessa!", "furious", true);
+              speakBubble("dama", "La Dama de les Neus", "Has derrotat els meus 4 ajudants! Puja al Cim!", "dama", 5.2);
+              say("👑 Tots 4 ajudants derrotats! Puja al Cim de la Dama per matar-la i alliberar Farmia!");
+            }
+          } else {
+            say("🚩 Patrulla derrotada! Pas reobert amb botí extra.");
+          }
+        }
       }
       if (S.damaTrialActive) {
         S.damaTrialActive = false;
-        const firstWin = !S.damaTrialWon;
+        const firstWin = !S.damaTrialWon || !S.helpers.guard;
         S.damaTrialWon = true;
+        S.helpers.guard = true;
         if (firstWin) { hero.maxHp = calcHeroMaxHp(); hero.hp = hero.maxHp; }
         S.inv.cristall += 2; S.coins += 30; S.faith = Math.min(100, S.faith + 20);
-        say(firstWin ? "👑 Prova del Cim superada! Has guanyat +15❤️ màxims permanents, +2💎, +30🪙 i +20🕯️!" : "👑 Victòria al Cim de la Dama! (+2💎, +30🪙, +20🕯️)");
-      } else {
+        speakBubble("hero", "Batllessa", `El Rei Gòlem ha caigut! (${helpersDefeatedCount()}/4 ajudants)`, "hero", 4.4);
+        say(firstWin ? `💀 Rei Gòlem abatut (${helpersDefeatedCount()}/4)! +15❤️ màx., +2💎, +30🪙!` : "👑 Victòria al Cim de la Dama! (+2💎, +30🪙, +20🕯️)");
+        if (allHelpersDead()) {
+          damaSpeak("Ja no em queda cap guardià… Enfronta't a mi al Monòlit!", "furious", true);
+          speakBubble("dama", "La Dama de les Neus", "Tots 4 ajudants han caigut! Desafia'm ara!", "dama", 5.0);
+        }
+      } else if (S.battleContext !== "patrol" && S.battleContext !== "den") {
         if (S.mode === "apoc" && S.apoc && S.battleContext === "purge") {
           S.apoc.purgesWon = (S.apoc.purgesWon || 0) + 1;
           S.apoc.resist = Math.min(100, (S.apoc.resist || 0) + 12);
@@ -4915,7 +5455,7 @@ function damageRaider(r, dmg, kx = 0, kz = 0) {
 
 function damageHero(dmg) {
   if (!started || S.over || hero.hurtT > 0 || hero.iframeT > 0) return;
-  const red = [1.0, 0.78, 0.56][Math.min(2, (S.armorLvl || 1) - 1)];
+  const red = [1.0, 0.78, 0.58, 0.42][Math.min(3, (S.armorLvl || 1) - 1)];
   const finalDmg = Math.max(1, Math.round(dmg * red));
   hero.hp = Math.max(0, hero.hp - finalDmg);
   hero.hurtT = 0.46;
@@ -4931,6 +5471,8 @@ function damageHero(dmg) {
   }
 }
 
+const cdMult = () => (S && S.runaLlamp) ? 0.75 : 1.0;
+
 function heroAttack() {
   if (!started || paused || S.over || hero.cd > 0) return;
   hero.combo = hero.comboT > 0 ? (hero.combo % 3) + 1 : 1;
@@ -4941,7 +5483,8 @@ function heroAttack() {
   sfx.slash();
   const fwdX = Math.sin(hero.facing), fwdZ = Math.cos(hero.facing);
   const furyBonus = S.day <= (S.furyDay || 0) ? 12 : 0;
-  const baseDmg = 16 + ((S.swordLvl || 1) - 1) * 12 + (S.day <= (S.rocSharpenDay || 0) ? 8 : 0) + furyBonus;
+  const runaBonus = S.runaLlamp ? 8 : 0;
+  const baseDmg = 16 + ((S.swordLvl || 1) - 1) * 12 + (S.day <= (S.rocSharpenDay || 0) ? 8 : 0) + furyBonus + runaBonus;
   const dmg = heavy ? Math.round(baseDmg * 1.55) : baseDmg;
   const reach = heavy ? 3.55 : 3.1;
   let hits = 0;
@@ -4955,7 +5498,9 @@ function heroAttack() {
   });
   if (heavy) {
     hero.spinT = 0.24;
-    spawnBurst(hero.x + fwdX * 1.4, groundY(hero.x, hero.z) + 0.9, hero.z + fwdZ * 1.4, 0xffd670, 10, 3.2, 0.5, 4);
+    const wx = hero.x + fwdX * 14, wz = hero.z + fwdZ * 14;
+    spawnProj(hero.x + fwdX * 0.7, groundY(hero.x, hero.z) + 1.05, hero.z + fwdZ * 0.7, wx, groundY(wx, wz) + 0.9, wz, 20, false, Math.round(baseDmg * 0.85));
+    spawnBurst(hero.x + fwdX * 1.4, groundY(hero.x, hero.z) + 0.9, hero.z + fwdZ * 1.4, 0xffe066, 12, 3.4, 0.5, 4);
   } else if (!hits) {
     spawnBurst(hero.x + fwdX * 1.1, groundY(hero.x, hero.z) + 0.9, hero.z + fwdZ * 1.1, 0xffd670, 4, 2.0, 0.35, 3);
   }
@@ -4963,14 +5508,14 @@ function heroAttack() {
 
 function heroBash() {
   if (!started || paused || S.over || hero.bashCd > 0) return;
-  hero.bashCd = 3.2;
+  hero.bashCd = 3.2 * cdMult();
   hero.bashT = 0.28;
   hero.spinT = 0.34;
   sfx.bash();
   camShake = Math.min(1, camShake + 0.42);
   const hy = groundY(hero.x, hero.z);
   spawnBurst(hero.x, hy + 0.8, hero.z, 0x74d4ff, 16, 4.5, 0.55, 3);
-  const bashDmg = 14 + ((S.swordLvl || 1) - 1) * 7 + (S.day <= (S.furyDay || 0) ? 8 : 0);
+  const bashDmg = 14 + ((S.swordLvl || 1) - 1) * 7 + (S.day <= (S.furyDay || 0) ? 8 : 0) + (S.runaLlamp ? 8 : 0);
   raiders.forEach(r => {
     if (!r.active) return;
     const dx = r.x - hero.x, dz = r.z - hero.z, d = Math.hypot(dx, dz) || 0.1;
@@ -4979,19 +5524,58 @@ function heroBash() {
       damageRaider(r, bashDmg, (dx / d) * 1.8, (dz / d) * 1.8);
     }
   });
+  let reflected = 0;
   for (let i = 0; i < MAX_PROJ; i++) {
     const m = projPool[i], u = m.userData;
-    if (u.active && u.fromEnemy && Math.hypot(m.position.x - hero.x, m.position.z - hero.z) < 4.2) {
+    if (u.active && u.fromEnemy && Math.hypot(m.position.x - hero.x, m.position.z - hero.z) < 4.4) {
+      u.fromEnemy = false;
+      u.vx = -u.vx * 1.35;
+      u.vy = -u.vy * 1.1;
+      u.vz = -u.vz * 1.35;
+      u.dmg = Math.round(u.dmg * 2.2);
+      u.life = 1.6;
+      m.material.color.setHex(0x74f2ff);
+      reflected++;
+      spawnBurst(m.position.x, m.position.y, m.position.z, 0x74d4ff, 6, 2.2, 0.3, 2);
+    }
+  }
+  if (reflected > 0) floatAt(hero.x, hy + 2.25, hero.z, "⚡ CONTRAATAC!", "#74f2ff");
+  updateRaidBar();
+}
+
+function heroWhirlwind() {
+  if (!started || paused || S.over || (hero.spinCd || 0) > 0) return;
+  hero.spinCd = 5.5 * cdMult();
+  hero.spinT = 0.45;
+  hero.swingT = 0.24;
+  sfx.slash();
+  sfx.dash();
+  camShake = Math.min(1, camShake + 0.45);
+  const hy = groundY(hero.x, hero.z);
+  spawnBurst(hero.x, hy + 0.9, hero.z, 0xffe066, 18, 4.8, 0.55, 3);
+  spawnBurst(hero.x, hy + 1.0, hero.z, 0x74d4ff, 12, 4.4, 0.55, 3);
+  const spinDmg = 24 + ((S.swordLvl || 1) - 1) * 14 + (S.day <= (S.furyDay || 0) ? 10 : 0) + (S.runaLlamp ? 8 : 0);
+  raiders.forEach(r => {
+    if (!r.active) return;
+    const dx = r.x - hero.x, dz = r.z - hero.z, d = Math.hypot(dx, dz) || 0.1;
+    if (d <= 4.45) {
+      damageRaider(r, spinDmg, (dx / d) * 1.9, (dz / d) * 1.9);
+    }
+  });
+  for (let i = 0; i < MAX_PROJ; i++) {
+    const m = projPool[i], u = m.userData;
+    if (u.active && u.fromEnemy && Math.hypot(m.position.x - hero.x, m.position.z - hero.z) < 4.8) {
       u.active = false; m.visible = false;
       spawnBurst(m.position.x, m.position.y, m.position.z, 0x74d4ff, 4, 2.0, 0.3, 2);
     }
   }
+  floatAt(hero.x, hy + 2.1, hero.z, "🌀 REMOLÍ!", "#ffe066");
   updateRaidBar();
 }
 
 function heroDash() {
   if (!started || paused || S.over || hero.dashCd > 0) return;
-  hero.dashCd = 1.6;
+  hero.dashCd = 1.6 * cdMult();
   hero.dashT = 0.18;
   hero.iframeT = 0.30;
   sfx.dash();
@@ -5021,7 +5605,7 @@ function heroDash() {
 
 function heroRangedShot() {
   if (!started || paused || S.over || hero.shotCd > 0) return;
-  hero.shotCd = 0.55;
+  hero.shotCd = 0.55 * cdMult();
   sfx.slash();
   const hy = groundY(hero.x, hero.z) + 1.18;
   let target = null, bd = 17;
@@ -5030,7 +5614,7 @@ function heroRangedShot() {
     const d = Math.hypot(r.x - hero.x, r.z - hero.z);
     if (d < bd) { bd = d; target = r; }
   });
-  const dmg = 11 + ((S.swordLvl || 1) - 1) * 5 + (S.day <= (S.furyDay || 0) ? 6 : 0);
+  const dmg = 11 + ((S.swordLvl || 1) - 1) * 5 + (S.day <= (S.furyDay || 0) ? 6 : 0) + (S.runaLlamp ? 8 : 0);
   if (target) {
     hero.facing = Math.atan2(target.x - hero.x, target.z - hero.z);
     spawnProj(hero.x, hy, hero.z, target.x, groundY(target.x, target.z) + 0.9, target.z, 22, false, dmg);
@@ -5369,7 +5953,8 @@ function endDay() {
     }
     if (S.day > 25 && !S.won) checkVictory("apoc_survive");
   } else if (S.faith >= 100 && !S.won) {
-    checkVictory("pact");
+    S.faith = 45; S.coins += 25; S.inv.cristall += 1;
+    lg.push("🕯️ El Monòlit esclata amb poder (+25🪙 +1💎), però la Dama encara regna! Abat els 4 ajudants i derrota-la al Cim!");
   }
 
   if (!a2.length) {
@@ -5402,8 +5987,10 @@ function openDlg(kind, id, effectMsg = "") {
     if (!v || !v.alive) return;
     S.sel = id;
     const sTxt = sit(v);
-    let text = sTxt || LINES[v.trait][(Math.random() * 3) | 0];
-    if (!sTxt && S.found.summit && Math.random() < 0.35) text = "És cert que vas arribar fins dalt del Cim de la Dama? Aquí baix tots en parlen!";
+    let text = sTxt || LINES[v.trait][(Math.random() * LINES[v.trait].length) | 0];
+    if (!sTxt && S.damaSlain && Math.random() < 0.55) text = "L'hivern s'ha trencat i el sol brilla sobre Farmia! Gràcies per alliberar-nos, Batllessa!";
+    else if (!sTxt && allHelpersDead() && Math.random() < 0.5) text = "Els quatre ajudants han caigut! Tot el poble mira cap al Cim esperant el teu duel amb la Dama.";
+    else if (!sTxt && S.found.summit && Math.random() < 0.35) text = "És cert que vas arribar fins dalt del Cim de la Dama? Aquí baix tots en parlen!";
     else if (!sTxt && S.found.neighbor && Math.random() < 0.35) text = "Com està la gent de Coll del Sol? Fa temps que el pas no era tan segur.";
     else if (v.favor && Math.random() < 0.55) text = `Batllessa, si em poguessis portar ${v.favor.label}, m'aniria d'allò més bé avui!`;
     const choices = [];
@@ -5422,10 +6009,12 @@ function openDlg(kind, id, effectMsg = "") {
           const lbl = v.favor.label;
           v.favor = null;
           sfx.coin();
+          const ans = `No sé com agrair-t'ho, Batllessa! Just necessitava ${lbl}. Això ens dona molta força.`;
+          speakBubble({ kind: "person", i: id }, v.name, ans, "npc", 4.5);
           dlgState = {
             kind: "person", id, avatar: v.fem ? "👩" : "👨", title: v.name,
             sub: `${v.trait} · ${JOBS[v.job]} · Amistat Nv.${v.rel || 1}`,
-            text: `No sé com agrair-t'ho, Batllessa! Just necessitava ${lbl}. Això ens dona molta força.`,
+            text: ans,
             effect: `✨ +${rewC}🪙, +Ànim i +10 💕 Amistat`,
             choices: [{ label: "⚙️ Obrir gestió del veí", tag: "Fitxa", fn: () => { mt = "pn"; } }]
           };
@@ -5445,6 +6034,19 @@ function openDlg(kind, id, effectMsg = "") {
         }
         const jobLine = ["Em fa il·lusió ajudar en el que calgui a la plaça.", "Els bancals responen bé si els cuidem cada matí.", "Aquests pins tenen fusta dura però cremen com l'or.", "El ramat nota quan el temps ha de canviar.", "La roca de l'est guarda vetes bones de ferro.", "El cingle és ventós però ple de caça.", "Cap llop ni bandit creuarà mentre jo vigili."][v.job];
         openDlg("person", id, `💬 ${jobLine}${extra}`);
+      }
+    });
+    choices.push({
+      label: "🔎 Preguntar pels Ajudants de la Dama",
+      tag: `${helpersDefeatedCount()}/4 abatuts`,
+      fn: () => {
+        if (!v.talked) { v.talked = 1; mo(v, 4); }
+        addAffinity(v, 5);
+        const rem = HELPER_DEFS.filter(hd => !S.helpers?.[hd.id]);
+        const reply = rem.length
+          ? `Encara queden ${rem.length} ajudants: ${rem.map(x => `${x.name} (${x.loc})`).join(", ")}. Només quan caiguin tots quatre podràs matar la Dama al Cim!`
+          : "Ja has derrotat tots quatre ajudants! Puja al Cim de la Dama i acaba amb el seu regnat de gel!";
+        openDlg("person", id, `🗺️ ${reply}`);
       }
     });
     choices.push({
@@ -5485,6 +6087,7 @@ function openDlg(kind, id, effectMsg = "") {
       });
     }
     choices.push({ label: "⚙️ Gestionar ofici, casa i equipament", tag: "Fitxa", fn: () => { mt = "pn"; } });
+    speakBubble({ kind: "person", i: id }, v.name, effectMsg ? effectMsg.replace(/^[^\wÀ-ÿ]+/u, "") : text, "npc", 4.5);
     dlgState = {
       kind: "person", id, avatar: v.fem ? "👩" : "👨", title: v.name,
       sub: `${v.trait} · ${JOBS[v.job]} Nv.${v.lvl} · Amistat Nv.${v.rel || 1}`,
@@ -5493,16 +6096,42 @@ function openDlg(kind, id, effectMsg = "") {
   }
   else if (kind === "dama") {
     const isApoc = S.mode === "apoc" && !!S.apoc;
-    const greet = isApoc
-      ? `Sota el meu Decret del Cim, Farmia només respira mentre pagui el seu tribut diari! (Submissió ${Math.round(S.apoc.obedience)}% · Resistència ${Math.round(S.apoc.resist)}%)`
+    const hDead = helpersDefeatedCount();
+    const readyFinal = allHelpersDead() && !S.damaSlain;
+    const greet = S.damaSlain
+      ? "El meu Cor de Gel s'ha trencat… Només en queda el ressò sobre la neu. La vall és teva, Batllessa."
+      : readyFinal
+      ? "Els meus quatre ajudants han caigut sota la teva espasa?! Doncs vine, mortal: lluita contra la Dama de les Neus en persona!"
+      : isApoc
+      ? `Sota el meu Decret del Cim, Farmia només respira mentre pagui el seu tribut diari! (Ajudants vius: ${4 - hDead}/4 · Submissió ${Math.round(S.apoc.obedience)}%)`
       : S.damaTrialWon
-      ? "M'has sorprès, Batllessa… Has trencat els meus guardians al cim. Però la neu i el Pacte del Cor de Gel Etern encara esperen el teu tribut si vols poder absolut."
+      ? `Has vençut el Rei Gòlem… però encara queden ajudants meus vigilant els passos (${hDead}/4 derrotats). No podràs matar-me fins que caiguin tots!`
       : S.sac > 2
       ? "Ah, els sacrificis de baix nodreixen tan bé el meu Monòlit… Acosta't, Batllessa. T'agradaria compartir el tron de l'Hivern Etern sota la Lluna Roja?"
       : S.faith >= 50
-      ? "La teva flama arriba brillant al cim, mortal. Entrega'm els cristalls de Farmia i et prometo que la teva vall no caurà sota el mar de boira… mentre m'obeïu."
+      ? "La teva flama arriba brillant al cim, mortal. Però els meus quatre ajudants encara vigilen la vall… fins que tots caiguin, el meu poder és intacte!"
       : "Per fi coronaràs el meu santuari, viatgera de la nit plujosa. El mar de boira el vaig alçar jo mateixa: ningú entra ni surt de Farmia sense pagar el preu de la Dama!";
+    const helperChecklist = HELPER_DEFS.map(hd => `${S.helpers?.[hd.id] ? "✅" : "⚔️"} ${hd.name}`).join(" · ");
+    const shownEffect = effectMsg || `<b>Ajudants derrotats (${hDead}/4):</b> ${helperChecklist}`;
+    const voiceMood = S.damaSlain ? "defeat" : (isApoc || readyFinal) ? "furious" : "regal";
+    const spoken = effectMsg ? effectMsg.replace(/^[^\wÀ-ÿ]+/u, "") : greet;
+    damaSpeak(spoken, voiceMood, false);
+    speakBubble("dama", "La Dama de les Neus", spoken, "dama", 5.2);
     const choices = [
+      {
+        label: "🔊 Escoltar la veu de la Dama",
+        tag: "Veu",
+        fn: () => {
+          damaSpeak(greet, voiceMood, true);
+          speakBubble("dama", "La Dama de les Neus", greet, "dama", 5.2);
+        }
+      },
+      ...(!S.damaSlain ? [{
+        label: readyFinal ? "👑 BATALLA FINAL: Matar la Dama de les Neus!" : `🔒 Batalla Final amb la Dama (calen 4/4 ajudants)`,
+        tag: readyFinal ? "Final del joc!" : `Falten ${4 - hDead}`,
+        disabled: !readyFinal,
+        fn: () => startDamaFinalBattle()
+      }] : []),
       ...(isApoc && !S.apoc.tribute?.paid ? [{
         label: `🩸 Entregar Tribut Imperial d'avui (${tributeLabel(S.apoc.tribute)})`,
         tag: "+12% Submissió",
@@ -5521,8 +6150,8 @@ function openDlg(kind, id, effectMsg = "") {
         }
       }] : []),
       {
-        label: S.damaTrialWon ? "⚔️ Tornar a desafiar la Dama i la seva Guàrdia (Combat)" : "⚔️ Trencar el Pacte: Desafiar els Guardians de la Dama!",
-        tag: S.damaTrialWon ? "+2💎 +30🪙 +20🕯️" : "+15❤️ màx. +2💎 +30🪙",
+        label: S.helpers?.guard ? "⚔️ Tornar a combatre el Rei Gòlem (Ajudant 4/4 derrotat ✅)" : "⚔️ Desafiar l'Ajudant Rei Gòlem (Prova del Cim)",
+        tag: S.helpers?.guard ? "+2💎 +30🪙" : "Ajudant 4/4 · +15❤️ màx.",
         fn: () => startDamaTrial()
       },
       {
@@ -5566,16 +6195,19 @@ function openDlg(kind, id, effectMsg = "") {
         label: "🔮 Descobrir el pla maligne de la Dama",
         tag: "Trama del Cim",
         fn: () => {
+          const plotTxt = "Fa segles vaig segellar els passos amb boira i vaig posar quatre ajudants a vigilar els cims. Cada espelma, cristall i por alimenta el meu Cor de Gel Etern. Només qui abati els quatre ajudants podrà desafiar-me en un duel a mort!";
+          damaSpeak(plotTxt, "furious", true);
+          speakBubble("dama", "La Dama de les Neus", plotTxt, "dama", 5.5);
           dlgState = {
-            kind: "dama", id: 0, avatar: "🦌", title: "La Dama de les Neus", sub: "Senyora del Cor de Gel Etern",
-            text: "Fa segles vaig segellar els passos amb boira i vaig despertar els llops i gòlems sota Lluna Roja. Cada espelma, cada cristall i cada por que sent Farmia em fa més forta fins a congelar tota la serralada en un Hivern Etern. O t'hi uneixes… o encens el Fanal de la Vall i m'arrabasses el cim amb l'espasa!",
+            kind: "dama", id: 0, avatar: "❄️", title: "La Dama de les Neus", sub: "Senyora del Cor de Gel Etern",
+            text: plotTxt,
             effect: S.damaTalkedDay < S.day ? (() => { S.damaTalkedDay = S.day; hero.hp = Math.min(hero.maxHp, hero.hp + 10); return "❄️ La veritat gelada t'enforteix (+10❤️)."; })() : "",
             choices: [{ label: "⬅️ Tornar davant el Monòlit", tag: "", fn: () => openDlg("dama") }]
           };
         }
       }
     ];
-    dlgState = { kind: "dama", id: 0, avatar: "🦌", title: "La Dama de les Neus", sub: isApoc ? "Mode Apocalíptic · Dictadura del Cim" : "Santuari del Cim · Pacte del Cor de Gel", text: greet, effect: effectMsg, choices };
+    dlgState = { kind: "dama", id: 0, avatar: "❄️", title: "La Dama de les Neus", sub: isApoc ? `Mode Apocalíptic · Ajudants ${hDead}/4` : `Santuari del Cim · Ajudants ${hDead}/4`, text: greet, effect: shownEffect, choices };
   }
   else if (kind === "n_npc") {
     if (id === "clara") {
@@ -5583,7 +6215,9 @@ function openDlg(kind, id, effectMsg = "") {
       const hsFree = [0, 1, ...(S.h3 ? [2] : [])].some(h => people.filter(v => v.alive && v.h === h).length < 4);
       dlgState = {
         kind: "n_npc", id: "clara", avatar: "🏛️", title: "Batllessa Clara", sub: "Batllessa de Coll del Sol",
-        text: S.townPact
+        text: S.damaSlain
+          ? "Tot Coll del Sol celebra la caiguda de la Dama! Ets una heroïna de la serralada!"
+          : S.townPact
           ? "Benvinguda de nou, Batllessa de Farmia! El nostre pacte fa prosperar tots dos pobles sobre els núvols."
           : "Quina alegria veure't arribada a peu des de Farmia, companya! Si enfortim el camí de l'est, tots dos pobles hi guanyarem.",
         effect: effectMsg,
@@ -5610,6 +6244,14 @@ function openDlg(kind, id, effectMsg = "") {
               const nv = addPerson(names[(Math.random() * names.length) | 0], hs[0] ?? 0, 0);
               sfx.coin();
               openDlg("n_npc", "clara", `🎒 ${nv.name} (${nv.trait}) ha marxat cap a ${HN[nv.h]} a Farmia!`);
+            }
+          },
+          {
+            label: "🗺️ Parlar de la Dama i els 4 Ajudants",
+            tag: `${helpersDefeatedCount()}/4`,
+            fn: () => {
+              const rem = HELPER_DEFS.filter(hd => !S.helpers?.[hd.id]);
+              openDlg("n_npc", "clara", rem.length ? `🏛️ Vigila el Comandant Brasa-Negra prop del nostre Pas del Sol i els altres ${rem.length - (S.helpers?.p1 ? 0 : 1)} ajudants!` : "🏛️ Ja has derrotat tots quatre ajudants! Ara toca plantar cara a la Dama al Cim!");
             }
           },
           {
@@ -5719,6 +6361,9 @@ function openDlg(kind, id, effectMsg = "") {
           }
         ]
       };
+    }
+    if (dlgState) {
+      speakBubble({ kind: "n_npc", id }, dlgState.title, effectMsg ? effectMsg.replace(/^[^\wÀ-ÿ]+/u, "") : dlgState.text, "npc", 4.6);
     }
   }
   else if (kind === "lorestone") {
@@ -5974,6 +6619,7 @@ function act(o) {
     });
   }
   else if (k === "patrol") { startPatrolBattle(i); }
+  else if (k === "den") { startDenBattle(i); }
   else if (k === "person") { openDlg("person", i); }
   else if (k === "altar") { mt = "al"; sfx.altar(); }
   else if (k === "dama") { openDlg("dama"); }
@@ -6018,12 +6664,21 @@ function tip(o) {
   if (k === "shop_tavern") return "🍺 Taverna «Refugi d'Hivern» · Barri de la Plaça";
   if (k === "shop_sawshop") return "🪚 Serradora «El Riu» · Barri del Torrent";
   if (k === "shop_farmshop") return "🧀 Bodega de les Hortes · Barri de les Hortes";
-  if (k === "patrol") { const ps = PATROL_SPOTS[i]; return (S.patrolCd && S.patrolCd[i] > 0) ? `🚩 ${ps.name} (netejada avui)` : `⚔️ ${ps.name} · enfrontar-s'hi!`; }
+  if (k === "patrol") {
+    const ps = PATROL_SPOTS[i], hd = HELPER_DEFS[i];
+    const dead = !!(S.helpers && S.helpers["p" + i]);
+    if (dead) return (S.patrolCd && S.patrolCd[i] > 0) ? `✅ ${hd.name} abatut · ${ps.name} neta` : `🏳️ ${ps.name} (patrulla de botí)`;
+    return `💀 Ajudant ${hd.name} · ${ps.name} — derrotar!`;
+  }
+  if (k === "den") {
+    const cd = COMBAT_DENS[i];
+    return `⚔️ ${cd.name} (${cd.rewText}) — reptar!`;
+  }
   if (k === "brazier") return "Foguera de guaita · encendre (−1🪵)";
   if (k === "raider") {
     const r = raiders[i];
-    const lbl = r.type === "boss" ? "Rei Gòlem" : r.type === "icewraith" ? "Espectre de Gel" : r.type === "golem" ? "Gòlem de Pedra" : r.type === "bandit" ? "Bandit de la Serra" : "Llop de Gel";
-    return `${lbl} (${Math.max(0, Math.round(r.hp))}/${r.maxHp}❤️) · [F] Espasa / [G] Escut!`;
+    const lbl = r.type === "dama_boss" ? "👑 La Dama de les Neus" : r.type === "boss" ? "Rei Gòlem" : r.type === "darkknight" ? "⚔️ Cavaller Fosc" : r.type === "shadowmage" ? "🔮 Mag d'Ombra" : r.type === "icewraith" ? "Espectre de Gel" : r.type === "golem" ? "Gòlem de Pedra" : r.type === "bandit" ? "Bandit de la Serra" : r.type === "frostwolf" ? "❄️ Llop de Gel" : "Llop de Gel";
+    return `${lbl} (${Math.max(0, Math.round(r.hp))}/${r.maxHp}❤️) · [F] Espasa / [G] Escut / [X] Remolí!`;
   }
   if (k === "caravan") return "Caravana Exterior · Comerç amb altres ciutats 🧭";
   if (k === "dog") return "En Brillant · acariciar ♥";
@@ -6037,7 +6692,7 @@ function tip(o) {
   if (k === "plazafire") return "Foguera de la Plaça · escalfar-se i avivar (−1🪵, +ànim +15❤️)";
   if (k === "mine") return "Entrada de la Mina";
   if (k === "altar") return "Altar de la Dama";
-  if (k === "dama") return "🦌 La Dama de les Neus · parlar al Santuari del Cim";
+  if (k === "dama") return allHelpersDead() && !S.damaSlain ? "👑 La Dama de les Neus · Batalla Final disponible!" : `❄️ La Dama de les Neus · parlar (${helpersDefeatedCount()}/4 ajudants)`;
   if (k === "signpost") return "🪧 Rètol de Rutes · veure camins al Cim, Manantial i Coll del Sol";
   if (k === "lorestone") return "🗿 Estela gravada · llegir inscripció antiga";
   if (k === "mystery") { const md = MYSTERY_DEFS[i]; return `${md.avatar} ${md.name} · investigar misteri`; }
@@ -6100,6 +6755,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) keys.
 
 function startGame(isLoad, opts = {}) {
   cancelHeroAct();
+  clearBubbles();
+  stopDamaSpeech();
   if (isLoad) { if (!load()) return; }
   else init(opts.mode || selectedGameMode);
   stopIntroCinema(true);
@@ -6125,19 +6782,20 @@ function startGame(isLoad, opts = {}) {
   sfx.ui();
   if (!isLoad && opts.welcome) {
     say(S.mode === "apoc"
-      ? "🩸 Mode Apocalíptic! Obre [🩸 Règim] per veure el Decret i pagar el tribut d'avui abans de mitjanit."
-      : "🏔️ Benvinguda al Món de Farmia, Batllessa! Explora amb [WASD], interactua amb [E] i frena la trama de la Dama.");
+      ? "🩸 Mode Apocalíptic! Paga el tribut a [🩸 Règim], abat els 4 ajudants i derrota la Dama!"
+      : "🏔️ Benvinguda a Farmia! Abat els 4 ajudants de la Dama i puja al Cim per alliberar la vall.");
+    speakBubble("hero", "Batllessa", S.mode === "apoc" ? "Resistirem aquesta tirania i vencerem la Dama!" : "Comença la meva etapa a Farmia! Alliberaré la vall!", "hero", 4.8);
   }
   refresh();
 }
 
 // =========================================================================
-// FULL-SCREEN REAL 3D OPENING PROLOGUE (5 Chapters: Storm -> Mist -> Farmia -> La Dama Villain Plot -> Finale)
+// FULL-SCREEN OPENING PROLOGUE (5 Chapters: Storm -> Mist -> Farmia -> La Dama -> Finale)
 // =========================================================================
 const story = {
   active: false, t: 0, dur: 27.5, beat: 0, flash: 0,
   nextThunder: 1.0, revealSound: false, villainSound: false,
-  fromBoot: false, savedTime: 0.36, fadeTimer: 0
+  fromBoot: false, savedTime: 0.36, fadeTimer: 0, lastDt: 0.016
 };
 const STORY_BEATS = [
   {
@@ -6153,17 +6811,17 @@ const STORY_BEATS = [
   {
     end: 16.4,
     kicker: "Escena III · El Món de Farmia",
-    text: "La boira s'obre sobre Farmia: assigna oficis als veïns, conrea l'hort, amplia les botigues dels 3 barris, envia caravanes a Coll del Sol i descobreix el Manantial Termal."
+    text: "La boira s'obre sobre Farmia: assigna oficis als veïns, conrea l'hort, amplia els 3 barris, envia caravanes a Coll del Sol i descobreix el Manantial Termal."
   },
   {
     end: 22.8,
-    kicker: "Escena IV · La Trama de la Dama",
-    text: "Però al Cim regna la Dama de les Neus i el Pacte del Cor de Gel Etern: va tancar la vall amb boira per absorbir cristalls i fervor sota Llunes Roges i congelar Farmia per sempre!"
+    kicker: "Escena IV · La Veu i la Trama de la Dama",
+    text: "Però al Cim regna la Dama de les Neus i els seus 4 ajudants! Va tancar la vall amb boira per absorbir fervor sota Llunes Roges i congelar Farmia en un Hivern Etern."
   },
   {
     end: 27.5,
     kicker: "Escena V · El Destí de la Batllessa",
-    text: "Ara ets tu la Batllessa: defensa el poble amb l'espasa [F] i l'escut [G], forja acer a Coll del Sol i tria si alimentes la Dama… o trenques la seva guàrdia al cim!"
+    text: "Prepara l'espasa [F] i l'escut [G], derrota els 4 ajudants als passos i al Monòlit, i mata la Dama de les Neus per alliberar la vall definitivament!"
   }
 ];
 
@@ -6382,53 +7040,52 @@ function ensureIntro3D() {
 
   const introHero = new THREE.Group();
   const ihBody = pv(introHero, 0, 0, 0);
-  pm(ihBody, new THREE.CylinderGeometry(0.17, 0.15, 0.36, 12), 0x9b282b, 0, 0.95, 0);
-  pm(ihBody, new THREE.CylinderGeometry(0.19, 0.39, 0.42, 14), 0x7f2023, 0, 0.63, 0);
-  pm(ihBody, new THREE.CylinderGeometry(0.195, 0.395, 0.055, 14), 0xe6dcc8, 0, 0.44, 0);
-  pm(ihBody, new THREE.CylinderGeometry(0.15, 0.20, 0.10, 10), 0xf3ead8, 0, 1.13, 0.02);
-  pm(ihBody, new THREE.CylinderGeometry(0.24, 0.27, 0.11, 12), 0xeae4d6, 0, 1.15, 0);
-  pm(ihBody, new THREE.CylinderGeometry(0.205, 0.215, 0.07, 12), 0x3b2718, 0, 0.77, 0);
-  pm(ihBody, new THREE.BoxGeometry(0.095, 0.085, 0.05), 0xe8b04a, 0, 0.77, 0.20).material.metalness = 0.78;
-  const ihCape = pv(ihBody, 0, 1.13, -0.16);
-  pm(ihCape, new THREE.BoxGeometry(0.46, 0.72, 0.05), 0xc85224, 0, -0.36, -0.04);
-  pm(ihCape, new THREE.BoxGeometry(0.48, 0.09, 0.06), 0xeae4d6, 0, -0.02, -0.04);
+  const ihCloth = { roughness: 0.86, metalness: 0.0, envMapIntensity: 0.14 };
+  pms(ihBody, new THREE.CylinderGeometry(0.142, 0.128, 0.26, 18), cHex(0xe8dfd0), 0, 0.68, 0, ihCloth);
+  pms(ihBody, new THREE.CylinderGeometry(0.145, 0.33, 0.32, 20), cHex(0x1b202e), 0, 0.44, 0, ihCloth);
+  pms(ihBody, new THREE.CylinderGeometry(0.148, 0.336, 0.048, 20), cHex(0x6b1826), 0, 0.30, 0, ihCloth);
+  pms(ihBody, new THREE.CylinderGeometry(0.156, 0.146, 0.23, 16), cHex(0x382f2b), 0, 0.66, 0.008, { metalness: 0.08, roughness: 0.80, envMapIntensity: 0.14 });
+  pms(ihBody, new THREE.CylinderGeometry(0.165, 0.175, 0.052, 16), cHex(0x2d1d15), 0, 0.55, 0, ihCloth);
+  pms(ihBody, new THREE.SphereGeometry(0.044, 10, 8), cHex(0xd8a642), 0, 0.55, 0.168, { metalness: 0.7 });
+  const ihCape = pv(ihBody, 0, 0.80, -0.03);
+  pms(ihCape, new THREE.CylinderGeometry(0.16, 0.265, 0.42, 16, 1, true, Math.PI * 0.56, Math.PI * 0.88), cHex(0x611724), 0, -0.21, -0.02, Object.assign({ side: THREE.DoubleSide }, ihCloth));
+  pms(ihCape, new THREE.CylinderGeometry(0.172, 0.190, 0.070, 16), cHex(0x2b201e), 0, -0.01, -0.01, ihCloth);
   const ihLegs = [-1, 1].map(s => {
-    const p = pv(ihBody, s * 0.095, 0.50, 0);
-    pm(p, new THREE.CylinderGeometry(0.068, 0.056, 0.44, 8), 0x352b22, 0, -0.22, 0);
-    pm(p, new THREE.BoxGeometry(0.14, 0.13, 0.22), 0x24180f, 0, -0.44, 0.03);
-    pm(p, new THREE.CylinderGeometry(0.078, 0.072, 0.08, 8), 0xdad1c0, 0, -0.34, 0.01);
+    const p = pv(ihBody, s * 0.078, 0.34, 0);
+    pms(p, new THREE.CylinderGeometry(0.050, 0.044, 0.15, 12), cHex(0x23242c), 0, -0.06, 0, ihCloth);
+    pms(p, new THREE.CylinderGeometry(0.052, 0.046, 0.15, 12), cHex(0x331f16), 0, -0.18, 0, ihCloth);
+    pms(p, new THREE.SphereGeometry(0.076, 12, 10), cHex(0x20130e), 0, -0.29, 0.025, ihCloth).scale.set(0.92, 0.75, 1.32);
     return p;
   });
   const ihArms = [-1, 1].map(s => {
-    const p = pv(ihBody, s * 0.265, 1.09, 0);
-    pm(p, new THREE.SphereGeometry(0.068, 8, 6), 0x9b282b, 0, -0.01, 0);
-    pm(p, new THREE.CylinderGeometry(0.054, 0.044, 0.34, 8), 0x9b282b, 0, -0.18, 0);
-    pm(p, new THREE.CylinderGeometry(0.050, 0.046, 0.12, 8), 0x3b2718, 0, -0.35, 0);
-    pm(p, new THREE.SphereGeometry(0.055, 8, 6), 0xf2c8a2, 0, -0.44, 0);
+    const p = pv(ihBody, s * 0.205, 0.77, 0);
+    pms(p, new THREE.SphereGeometry(0.058, 12, 10), cHex(0xe8dfd0), 0, -0.02, 0, ihCloth);
+    pms(p, new THREE.CylinderGeometry(0.042, 0.036, 0.21, 12), cHex(0xe8dfd0), 0, -0.14, 0, ihCloth);
+    pms(p, new THREE.CylinderGeometry(0.044, 0.040, 0.08, 12), cHex(0x382f2b), 0, -0.24, 0, ihCloth);
+    pms(p, new THREE.SphereGeometry(0.050, 12, 10), cHex(0xf4d2bc), 0, -0.30, 0, { roughness: 0.64, envMapIntensity: 0.14 });
     return p;
   });
-  pm(ihBody, new THREE.CylinderGeometry(0.066, 0.076, 0.14, 8), 0xf2c8a2, 0, 1.23, 0);
-  const ihHead = pv(ihBody, 0, 1.39, 0);
-  pm(ihHead, new THREE.SphereGeometry(0.195, 12, 10), 0xf2c8a2, 0, 0, 0);
-  makeFaceDetails(ihHead, 0x2a7a54, 0x4b2412, 0.195);
-  pm(ihHead, new THREE.SphereGeometry(0.208, 12, 10, 0, 6.283, 0, 1.85), 0x5c2c16, 0, 0.025, -0.015);
-  const ihPonytail = pv(ihHead, 0, 0.03, -0.18);
-  pm(ihPonytail, new THREE.TorusGeometry(0.045, 0.014, 6, 10), 0xe8b04a, 0, 0, -0.01);
-  pm(ihPonytail, new THREE.SphereGeometry(0.068, 8, 6), 0x5c2c16, 0, -0.06, -0.03);
-  pm(ihPonytail, new THREE.SphereGeometry(0.058, 8, 6), 0x5c2c16, 0, -0.16, -0.05);
-  pm(ihPonytail, new THREE.ConeGeometry(0.038, 0.09, 6), 0x48210f, 0, -0.25, -0.07).rotation.x = Math.PI;
-  const ihHat = pv(ihHead, 0, 0.13, 0);
-  pm(ihHat, new THREE.CylinderGeometry(0.30, 0.33, 0.035, 14), 0x26392a, 0, 0, 0);
-  pm(ihHat, new THREE.CylinderGeometry(0.21, 0.215, 0.055, 12), 0xe8b04a, 0, 0.03, 0);
-  pm(ihHat, new THREE.ConeGeometry(0.205, 0.26, 10), 0x2b4030, 0, 0.15, 0);
-  pm(ihHat, new THREE.BoxGeometry(0.042, 0.25, 0.042), 0xf4c556, 0.16, 0.18, -0.02).rotation.z = -0.38;
+  pms(ihBody, new THREE.CylinderGeometry(0.048, 0.056, 0.09, 12), cHex(0xf4d2bc), 0, 0.87, 0, { roughness: 0.64, envMapIntensity: 0.14 });
+  const ihHead = pv(ihBody, 0, 1.09, 0);
+  const ihSkull = pms(ihHead, new THREE.SphereGeometry(0.292, 22, 18), cHex(0xf6d5bf), 0, 0, 0, { roughness: 0.64, envMapIntensity: 0.14 });
+  ihSkull.scale.set(1.04, 0.96, 0.98);
+  [-1, 1].forEach(s => {
+    pms(ihHead, new THREE.SphereGeometry(0.042, 10, 8), cHex(0xf0ccb4), s * 0.285, -0.03, -0.01, { roughness: 0.64, envMapIntensity: 0.14 }).scale.set(0.55, 0.95, 0.78);
+  });
+  makeFaceDetails(ihHead, 0x09070c, 0x1e110c, 0.292);
+  const ihPonytail = addAnimeHair(ihHead, 0.292, 0x1b0e09, 0x2b160f, { parted: true, long: true, extraLong: true, claspCol: 0xd4a43b });
+  const ihHat = pv(ihHead, -0.125, 0.262, -0.02);
+  ihHat.rotation.z = 0.24;
+  pms(ihHat, new THREE.SphereGeometry(0.128, 14, 10), cHex(0x242734), 0, 0.015, 0, ihCloth).scale.set(1.14, 0.44, 1.14);
+  pms(ihHat, new THREE.CylinderGeometry(0.106, 0.11, 0.028, 12), cHex(0x5c1824), 0, -0.02, 0, ihCloth);
+  pms(ihHat, new THREE.SphereGeometry(0.024, 8, 8), cHex(0xdca844), 0.075, 0.035, 0.075, { metalness: 0.65 });
 
-  const ihLantern = pv(ihArms[1], 0, -0.45, 0.12);
-  pm(ihLantern, new THREE.BoxGeometry(0.14, 0.22, 0.14), 0x241d17, 0, -0.14, 0);
-  const ihLanternGlow = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.10), new THREE.MeshBasicMaterial({ color: 0xffe48c }));
-  ihLanternGlow.position.set(0, -0.14, 0); ihLantern.add(ihLanternGlow);
-  const ihLanternLight = new THREE.PointLight(0xffb94e, 3.2, 16, 1.4);
-  ihLanternLight.position.set(0, -0.14, 0); ihLantern.add(ihLanternLight);
+  const ihLantern = pv(ihArms[1], 0, -0.34, 0.14);
+  pm(ihLantern, new THREE.BoxGeometry(0.13, 0.20, 0.13), 0x241d17, 0, -0.18, 0);
+  const ihLanternGlow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.09), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  ihLanternGlow.position.set(0, -0.18, 0); ihLantern.add(ihLanternGlow);
+  const ihLanternLight = new THREE.PointLight(0xffa838, 1.65, 16, 1.5);
+  ihLanternLight.position.set(0, -0.18, 0.05); ihLantern.add(ihLanternLight);
   introSc.add(introHero);
 
   const mistSprites = [];
@@ -6712,7 +7369,7 @@ function renderIntro3D(t) {
       ihLegs[0].rotation.x = sw * 0.58; ihLegs[1].rotation.x = -sw * 0.58;
       ihArms[0].rotation.x = -sw * 0.52;
       ihArms[1].rotation.x = hMode === "mist" ? -1.18 + Math.cos(t * 6.2) * 0.06 : -0.78 + Math.cos(t * 7.4) * 0.12;
-      ihLantern.position.set(0, -0.45, 0.12);
+      ihLantern.position.set(0, -0.34, 0.10);
       ihLantern.rotation.x = hMode === "mist" ? 1.15 : 0.72;
       ihCape.rotation.x = 0.32 + Math.sin(t * 9) * 0.14;
       ihPonytail.rotation.x = 0.38 + Math.sin(t * 8.5) * 0.18;
@@ -6930,10 +7587,28 @@ function renderIntro3D(t) {
     banner.style.opacity = String(Math.min(1, 0.78 + u * 1.2));
     ren.render(sc, introCam);
   }
+  updateBubbles(introCam, story.lastDt || 0.016);
+}
+
+function syncIntroBeatTriggers() {
+  if (!story.active) return;
+  if (story.t >= STORY_BEATS[2].end && !story.villainSound) {
+    story.revealSound = true;
+    story.villainSound = true;
+    clearBubbles();
+    sfx.horn();
+    damaSpeak("Ningú no marxarà d'aquesta vall! Els meus quatre ajudants i el Cor de Gel regnaran per sempre!", "furious", true);
+    speakBubble("dama", "La Dama de les Neus", "Tot Farmia caurà sota el meu Hivern Etern!", "dama", 5.2);
+  } else if (story.t >= STORY_BEATS[1].end && story.t < STORY_BEATS[2].end && !story.revealSound) {
+    story.revealSound = true;
+    sfx.storyReveal();
+    speakBubble("hero", "Batllessa", "La boira s'obre… vet aquí el Món de Farmia!", "hero", 4.5);
+  }
 }
 
 function stepIntro3D(dt) {
   if (!story.active) return;
+  story.lastDt = dt;
   story.t += dt;
   story.flash = Math.max(0, story.flash - dt * 2.6);
   if (story.t < STORY_BEATS[0].end - 0.3) {
@@ -6943,13 +7618,8 @@ function stepIntro3D(dt) {
       story.flash = 0.92;
       sfx.thunder();
     }
-  } else if (story.t >= STORY_BEATS[1].end + 0.25 && !story.revealSound) {
-    story.revealSound = true;
-    sfx.storyReveal();
-  } else if (story.t >= STORY_BEATS[2].end + 0.2 && !story.villainSound) {
-    story.villainSound = true;
-    sfx.horn();
   }
+  syncIntroBeatTriggers();
   if (story.t >= story.dur) {
     finishPrologue();
     return;
@@ -6960,6 +7630,8 @@ function stepIntro3D(dt) {
 function stopIntroCinema(immediate = false) {
   clearTimeout(story.fadeTimer);
   story.active = false;
+  clearBubbles();
+  stopDamaSpeech();
   const banner = $("intro-title-banner");
   if (banner) banner.style.opacity = "0";
   if (intro3D) {
@@ -6970,6 +7642,7 @@ function stopIntroCinema(immediate = false) {
   if (S) S.t = story.savedTime != null ? story.savedTime : 0.36;
   damaLight.color.setHex(0x9be2ff); damaLight.intensity = 1.6;
   damaRuneRing.material.color.setHex(0xf4c556); damaRuneRing2.material.color.setHex(0x8ce8ff);
+  damaSpirit.visible = true;
   damaSpirit.position.y = 0.55; damaSpirit.rotation.y = 0;
   heroGroup.position.set(hero.x, groundY(hero.x, hero.z) + hero.yOff, hero.z);
   heroGroup.rotation.y = hero.facing;
@@ -7043,6 +7716,7 @@ function advancePrologue() {
   }
   if (!moved) { finishPrologue(); return; }
   renderIntro3D(story.t);
+  syncIntroBeatTriggers();
   sfx.ui();
 }
 
@@ -7113,6 +7787,8 @@ document.addEventListener("click", e => {
   else if (a === "pause") togglePause(true);
   else if (a === "totitle") {
     stopIntroCinema(true);
+    clearBubbles();
+    stopDamaSpeech();
     paused = false; started = false; mt = null; dlgState = null; keys.clear();
     $("pause-ov").style.display = "none"; $("end-ov").style.display = "none"; $("ov").style.display = "flex";
     document.body.dataset.state = "title";
@@ -7353,7 +8029,7 @@ document.addEventListener("click", e => {
     S.inv.pedra -= 4; S.inv.llenya -= 2; S.inv.ferro += 2; sfx.mine(); say("⛓️ Has fos +2 Ferro a Coll del Sol!");
   }
   else if (a === "nforge_sword") {
-    if (S.swordLvl >= 3 || S.coins < 32 || S.inv.ferro < 3) return say("Falten materials o monedes.");
+    if (S.swordLvl >= 4 || S.coins < 32 || S.inv.ferro < 3) return say("Falten materials o monedes.");
     S.coins -= 32; S.inv.ferro -= 3; S.swordLvl++; hero.maxHp = calcHeroMaxHp(); hero.hp = hero.maxHp; upgradeHeroWeapon(); sfx.ach(); say(`🗡️ Espasa d'Acer Nv.${S.swordLvl} forjada a Coll del Sol!`);
   }
   else if (a === "mktab") { mkTab = b; sfx.ui(); }
@@ -7387,10 +8063,12 @@ document.addEventListener("click", e => {
   else if (a === "rally") { rallyMilitia(); return; }
   else if (a === "c_atk") { heroAttack(); return; }
   else if (a === "c_bash") { heroBash(); return; }
+  else if (a === "c_spin") { heroWhirlwind(); return; }
   else if (a === "c_dash") { heroDash(); return; }
   else if (a === "c_shot") { heroRangedShot(); return; }
   else if (a === "c_heal") { heroQuickHeal(); return; }
   else if (a === "c_fury") { heroUseFury(); return; }
+  else if (a === "den_battle") { mt = null; startDenBattle(+b, true); return; }
   else if (a === "testraid") { mt = null; spawnRaid(3, true, S.day >= 4, { includeWraith: S.day >= 6 }); }
   else if (a === "pn") { S.sel = +b; dlg = ""; mt = "pn"; sfx.ui(); }
   else if (a === "sell") { const p = marketPrice(b); S.inv[b]--; S.coins += p; sfx.coin(); }
@@ -7592,6 +8270,7 @@ window.addEventListener("keydown", e => {
   }
   if (!mt && e.code === "KeyF" && !e.repeat) { cancelHeroAct(); heroAttack(); return; }
   if (!mt && e.code === "KeyG" && !e.repeat) { cancelHeroAct(); heroBash(); return; }
+  if (!mt && e.code === "KeyX" && !e.repeat) { cancelHeroAct(); heroWhirlwind(); return; }
   if (!mt && e.code === "KeyR" && !e.repeat) { cancelHeroAct(); heroDash(); return; }
   if (!mt && e.code === "KeyT" && !e.repeat) { cancelHeroAct(); heroRangedShot(); return; }
   if (!mt && e.code === "KeyQ" && !e.repeat) { heroQuickHeal(); return; }
@@ -7807,11 +8486,12 @@ function tick(now) {
     if (hero.iframeT > 0) hero.iframeT = Math.max(0, hero.iframeT - simDt);
     if (hero.spinT > 0) hero.spinT = Math.max(0, hero.spinT - simDt);
     if (hero.bashT > 0) hero.bashT = Math.max(0, hero.bashT - simDt);
-    const cdNeedRefresh = (hero.bashCd > 0 && hero.bashCd - simDt <= 0) || (hero.dashCd > 0 && hero.dashCd - simDt <= 0) || (hero.shotCd > 0 && hero.shotCd - simDt <= 0);
+    const cdNeedRefresh = (hero.bashCd > 0 && hero.bashCd - simDt <= 0) || (hero.dashCd > 0 && hero.dashCd - simDt <= 0) || (hero.shotCd > 0 && hero.shotCd - simDt <= 0) || ((hero.spinCd || 0) > 0 && hero.spinCd - simDt <= 0);
     if (hero.bashCd > 0) hero.bashCd = Math.max(0, hero.bashCd - simDt);
     if (hero.dashCd > 0) hero.dashCd = Math.max(0, hero.dashCd - simDt);
     if (hero.shotCd > 0) hero.shotCd = Math.max(0, hero.shotCd - simDt);
-    if (cdNeedRefresh || (fr % 12 === 0 && (hero.bashCd > 0 || hero.dashCd > 0 || hero.shotCd > 0))) updateRaidBar();
+    if ((hero.spinCd || 0) > 0) hero.spinCd = Math.max(0, hero.spinCd - simDt);
+    if (cdNeedRefresh || (fr % 12 === 0 && (hero.bashCd > 0 || hero.dashCd > 0 || hero.shotCd > 0 || (hero.spinCd || 0) > 0))) updateRaidBar();
 
     let mx = 0, mz = 0;
     if (!mt) {
@@ -8113,23 +8793,31 @@ function tick(now) {
       } else {
         r.g.rotation.z = 0;
         const dx = hero.x - r.x, dz = hero.z - r.z, dist = Math.hypot(dx, dz) || 0.01;
-        if (r.type === "wolf") {
+        if (r.type === "wolf" || r.type === "frostwolf") {
+          const isFrost = r.type === "frostwolf";
           if (dist > 1.25) {
-            const st = 3.45 * simDt;
+            const st = (isFrost ? 4.45 : 3.45) * simDt;
             r.x += (dx / dist) * st; r.z += (dz / dist) * st;
             r.g.rotation.y = Math.atan2(-dz, dx);
           } else if (r.cd <= 0) {
-            r.cd = 1.12;
-            damageHero(8);
+            r.cd = isFrost ? 0.96 : 1.12;
+            damageHero(isFrost ? 10 : 8);
           }
-        } else if (r.type === "bandit" || r.type === "icewraith") {
+        } else if (r.type === "bandit" || r.type === "icewraith" || r.type === "shadowmage") {
           const isWraith = r.type === "icewraith";
+          const isMage = r.type === "shadowmage";
           r.g.rotation.y = Math.atan2(dx, dz);
           if (r.state === "windup") {
             r.stateT -= simDt;
             if (r.stateT <= 0) {
-              r.state = "chase"; r.cd = isWraith ? 1.65 : 1.85;
-              spawnProj(r.x, groundY(r.x, r.z) + 1.25, r.z, r.aimX, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ, isWraith ? 14.5 : 13.5, true, isWraith ? 13 : 12);
+              r.state = "chase"; r.cd = isMage ? 1.55 : isWraith ? 1.65 : 1.85;
+              if (isMage) {
+                const px = -dz / dist, pz = dx / dist;
+                spawnProj(r.x, groundY(r.x, r.z) + 1.35, r.z, r.aimX + px * 0.9, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ + pz * 0.9, 14.5, true, 12);
+                spawnProj(r.x, groundY(r.x, r.z) + 1.35, r.z, r.aimX - px * 0.9, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ - pz * 0.9, 14.5, true, 12);
+              } else {
+                spawnProj(r.x, groundY(r.x, r.z) + 1.25, r.z, r.aimX, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ, isWraith ? 14.5 : 13.5, true, isWraith ? 13 : 12);
+              }
             }
           } else {
             if (dist < 4.5) {
@@ -8137,38 +8825,78 @@ function tick(now) {
             } else if (dist > 8.2) {
               r.x += (dx / dist) * 2.5 * simDt; r.z += (dz / dist) * 2.5 * simDt;
             }
-            if (r.cd <= 0 && dist < 12.5) {
+            if (r.cd <= 0 && dist < 13.0) {
               r.state = "windup"; r.stateT = 0.52; r.aimX = hero.x; r.aimZ = hero.z;
-              spawnTelegraph(r.aimX, r.aimZ, 0.9, 0.52);
+              spawnTelegraph(r.aimX, r.aimZ, isMage ? 1.15 : 0.9, 0.52);
             }
           }
-        } else {
-          // Golem & Boss Titan Heavy Telegraph Charger / Ground Slammer
-          const isBoss = r.type === "boss";
+        } else if (r.type === "dama_boss") {
+          r.g.rotation.y = Math.atan2(dx, dz);
           if (r.state === "windup") {
             r.stateT -= simDt;
             if (r.stateT <= 0) {
-              r.state = "charge"; r.stateT = isBoss ? 0.52 : 0.45;
-              const adx = r.aimX - r.x, adz = r.aimZ - r.z, ad = Math.hypot(adx, adz) || 1;
-              r.vx = (adx / ad) * (isBoss ? 11.0 : 9.5); r.vz = (adz / ad) * (isBoss ? 11.0 : 9.5);
+              if ((r.bossPhase || 0) >= 1 && dist < 8.5 && Math.random() < 0.48) {
+                r.state = "charge"; r.stateT = 0.45;
+                const adx = r.aimX - r.x, adz = r.aimZ - r.z, ad = Math.hypot(adx, adz) || 1;
+                r.vx = (adx / ad) * 12.2; r.vz = (adz / ad) * 12.2;
+              } else {
+                r.state = "chase"; r.cd = r.bossPhase >= 2 ? 1.15 : 1.45;
+                spawnProj(r.x, groundY(r.x, r.z) + 1.55, r.z, r.aimX, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ, 16.5, true, 16);
+                if (r.bossPhase >= 1) {
+                  spawnProj(r.x, groundY(r.x, r.z) + 1.55, r.z, r.aimX + 1.4, groundY(r.aimX, r.aimZ) + 0.85, r.aimZ - 1.0, 15.5, true, 12);
+                }
+              }
             }
           } else if (r.state === "charge") {
             r.stateT -= simDt;
-            if (dist < (isBoss ? 2.1 : 1.55) && r.cd <= 0) { r.cd = 1.15; damageHero(isBoss ? 20 : 16); }
+            if (dist < 2.15 && r.cd <= 0) { r.cd = 0.95; damageHero(19); }
             if (r.stateT <= 0) {
-              if (isBoss) spawnBurst(r.x, groundY(r.x, r.z) + 0.4, r.z, 0xff7038, 12, 3.8, 0.5, 4);
-              r.state = "chase"; r.cd = isBoss ? 1.55 : 1.85;
+              spawnBurst(r.x, groundY(r.x, r.z) + 0.5, r.z, 0xff427a, 14, 4.0, 0.5, 4);
+              r.state = "chase"; r.cd = 1.35;
+            }
+          } else {
+            if (dist < 3.6) {
+              r.x -= (dx / dist) * 2.5 * simDt; r.z -= (dz / dist) * 2.5 * simDt;
+            } else if (dist > 6.8) {
+              r.x += (dx / dist) * 3.1 * simDt; r.z += (dz / dist) * 3.1 * simDt;
+            }
+            if (r.cd <= 0 && dist < 13.5) {
+              r.state = "windup"; r.stateT = 0.52; r.aimX = hero.x; r.aimZ = hero.z;
+              spawnTelegraph(r.aimX, r.aimZ, 1.35, 0.52);
+            } else if (dist < 1.8 && r.cd <= 0) {
+              r.cd = 1.15; damageHero(16);
+            }
+          }
+        } else {
+          // Golem, Dark Knight & Boss Titan Heavy Telegraph Charger / Ground Slammer
+          const isBoss = r.type === "boss";
+          const isKnight = r.type === "darkknight";
+          if (r.state === "windup") {
+            r.stateT -= simDt;
+            if (r.stateT <= 0) {
+              r.state = "charge"; r.stateT = isBoss ? 0.52 : isKnight ? 0.42 : 0.45;
+              const adx = r.aimX - r.x, adz = r.aimZ - r.z, ad = Math.hypot(adx, adz) || 1;
+              const cSpd = isBoss ? 11.0 : isKnight ? 11.6 : 9.5;
+              r.vx = (adx / ad) * cSpd; r.vz = (adz / ad) * cSpd;
+            }
+          } else if (r.state === "charge") {
+            r.stateT -= simDt;
+            if (dist < (isBoss ? 2.1 : 1.65) && r.cd <= 0) { r.cd = 1.08; damageHero(isBoss ? 20 : isKnight ? 18 : 16); }
+            if (r.stateT <= 0) {
+              if (isBoss || isKnight) spawnBurst(r.x, groundY(r.x, r.z) + 0.4, r.z, isKnight ? 0xff3b5c : 0xff7038, 12, 3.8, 0.5, 4);
+              r.state = "chase"; r.cd = isBoss ? 1.55 : isKnight ? 1.45 : 1.85;
             }
           } else {
             r.g.rotation.y = Math.atan2(dx, dz);
             if (dist > 1.5) {
-              r.x += (dx / dist) * (isBoss ? 2.15 : 1.8) * simDt; r.z += (dz / dist) * (isBoss ? 2.15 : 1.8) * simDt;
+              const mSpd = isBoss ? 2.15 : isKnight ? 2.75 : 1.8;
+              r.x += (dx / dist) * mSpd * simDt; r.z += (dz / dist) * mSpd * simDt;
             }
             if (r.cd <= 0 && dist < 7.8) {
-              r.state = "windup"; r.stateT = 0.68; r.aimX = hero.x; r.aimZ = hero.z;
-              spawnTelegraph(r.aimX, r.aimZ, isBoss ? 1.65 : 1.28, 0.68);
+              r.state = "windup"; r.stateT = isKnight ? 0.55 : 0.68; r.aimX = hero.x; r.aimZ = hero.z;
+              spawnTelegraph(r.aimX, r.aimZ, isBoss ? 1.65 : isKnight ? 1.35 : 1.28, r.stateT);
             } else if (dist < 1.65 && r.cd <= 0) {
-              r.cd = 1.4; damageHero(isBoss ? 18 : 14);
+              r.cd = 1.3; damageHero(isBoss ? 18 : isKnight ? 15 : 14);
             }
           }
         }
@@ -8176,7 +8904,7 @@ function tick(now) {
 
       const [rx, rz] = resolveCollision(r.x, r.z, 0.48);
       r.x = rx; r.z = rz;
-      const hover = r.type === "icewraith" ? Math.sin(clk * 4.5 + r.x) * 0.22 + 0.25 : 0;
+      const hover = r.type === "dama_boss" ? Math.sin(clk * 3.5 + r.x) * 0.14 + 0.28 : (r.type === "icewraith" || r.type === "shadowmage") ? Math.sin(clk * 4.5 + r.x) * 0.22 + 0.25 : 0;
       r.g.position.set(r.x, groundY(r.x, r.z) + hover, r.z);
       r.hpFg.lookAt(cam.position);
     });
@@ -8217,7 +8945,7 @@ function tick(now) {
     }
   }
 
-  // Altar, Monolith, Patrol Totems, Ravens, Pooled Particles
+  // Altar, Monolith, Patrol Totems, Combat Dens, Ravens, Pooled Particles
   altarL.intensity = (0.5 + S.faith / 45) * (dk < 0.5 ? 1.6 : 0.6) * (0.85 + 0.15 * Math.sin(clk * 7));
   candles.forEach((c, i) => c.scale.setScalar(0.8 + 0.3 * Math.sin(clk * 9 + i * 2)));
   scarEyes.forEach(e => e.visible = dk < 0.5);
@@ -8230,10 +8958,16 @@ function tick(now) {
     sh.rotation.y = -a;
   });
   patrolTotems.forEach((tg, idx) => {
+    const helperAlive = !(S.helpers && S.helpers["p" + idx]);
     const ready = !(S.patrolCd && S.patrolCd[idx] > 0);
-    tg.userData.orb.rotation.y += dt * 1.4;
-    tg.userData.orb.material.emissiveIntensity = ready ? (0.85 + 0.35 * Math.sin(clk * 4 + idx)) : 0.15;
-    tg.userData.orb.material.color.setHex(ready ? 0xff4d3b : 0x5c5c66);
+    tg.userData.orb.rotation.y += dt * (helperAlive ? 2.0 : 1.1);
+    tg.userData.orb.material.emissiveIntensity = helperAlive ? (0.95 + 0.45 * Math.sin(clk * 5 + idx)) : ready ? 0.65 : 0.15;
+    tg.userData.orb.material.color.setHex(helperAlive ? 0xff4d3b : ready ? 0x38d9a9 : 0x5c5c66);
+  });
+  combatDenShrines.forEach((dg, idx) => {
+    dg.userData.orb.rotation.y += dt * 1.8;
+    dg.userData.orb.position.y = 1.95 + Math.sin(clk * 3.0 + idx) * 0.12;
+    dg.userData.ring.rotation.z += dt * 0.8;
   });
 
   ravens.forEach((r, i) => {
@@ -8247,6 +8981,7 @@ function tick(now) {
   });
 
   // Animate La Dama at Summit & Neighbor NPCs at Coll del Sol
+  damaSpirit.visible = !(S.damaFinalActive || (S.damaSlain && !S.endless));
   damaSpirit.position.y = 0.55 + Math.sin(clk * 1.8) * 0.18;
   damaSpirit.rotation.y = Math.sin(clk * 0.45) * 0.25;
   damaRuneRing.rotation.z += dt * 0.42;
@@ -8360,6 +9095,39 @@ function tick(now) {
     });
   }
   if (fr % 8 === 0 && started) hud();
+  if (fr % 24 === 0 && started && !paused && !S.over && !mt && !raiders.some(r => r.active)) {
+    const nowMs = performance.now();
+    for (let i = 0; i < people.length; i++) {
+      const v = people[i];
+      if (!v.alive || !v.g.visible) continue;
+      if (Math.hypot(hero.x - v.g.position.x, hero.z - v.g.position.z) < 3.6 && nowMs - (lastNpcGreetAt["v" + i] || 0) > 24000) {
+        lastNpcGreetAt["v" + i] = nowMs;
+        const msg = sit(v) || LINES[v.trait][(Math.random() * LINES[v.trait].length) | 0];
+        speakBubble({ kind: "person", i }, v.name, msg, "npc", 3.8);
+        break;
+      }
+    }
+    for (let i = 0; i < neighborNpcs.length; i++) {
+      const n = neighborNpcs[i];
+      if (Math.hypot(hero.x - n.bx, hero.z - n.bz) < 3.8 && nowMs - (lastNpcGreetAt[n.id] || 0) > 24000) {
+        lastNpcGreetAt[n.id] = nowMs;
+        const nMsg = allHelpersDead() && !S.damaSlain
+          ? "Tots 4 ajudants han caigut! Endavant cap al Cim, Batllessa!"
+          : `Hola, Batllessa! El pas cap a Coll del Sol t'espera (${helpersDefeatedCount()}/4 ajudants).`;
+        speakBubble({ kind: "n_npc", id: n.id }, n.name, nMsg, "npc", 3.8);
+        break;
+      }
+    }
+    if (damaSpirit.visible && Math.hypot(hero.x - SUMMIT_PT[0], hero.z - SUMMIT_PT[1]) < 7.5 && nowMs - (lastNpcGreetAt.dama || 0) > 26000) {
+      lastNpcGreetAt.dama = nowMs;
+      const dm = allHelpersDead()
+        ? "Has vençut els meus quatre ajudants… Acosta't al Monòlit si goses!"
+        : `Els meus ajudants encara vigilen la vall (${helpersDefeatedCount()}/4 derrotats).`;
+      speakBubble("dama", "La Dama de les Neus", dm, "dama", 4.4);
+      damaSpeak(dm, allHelpersDead() ? "furious" : "regal", false);
+    }
+  }
+  updateBubbles(cam, dt);
 
   ctl.update();
   if (camShake > 0.01) {
