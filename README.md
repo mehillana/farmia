@@ -2,7 +2,7 @@
 
 **Farmia** és una aventura alpina 3D per a navegador sobre un poble suspès sobre un mar de núvols. Guia la Batllessa entre tres barris, cuida l’hortet, comercia amb caravanes i pobles veïns, defensa la vall i decideix el destí de la Dama del cim.
 
-👉 **[Juga a Farmia](https://mehillana.github.io/farmia/)**
+👉 **[Juga a Farmia](https://farmia.mehillana.cat/)**
 
 ## 🎮 Modes de joc
 
