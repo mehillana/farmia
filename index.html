@@ -202,8 +202,8 @@ body.dlg-open #log{bottom:calc(270px + var(--sb))}
 .ov-card.apoc-card{border-color:rgba(217,85,72,0.52);box-shadow:0 24px 64px rgba(45,6,12,0.82)}
 .logo-wrap{display:flex;flex-direction:column;align-items:center;margin:0 auto 2px}
 #farmia-logo{width:min(290px,100%);height:auto;display:block;overflow:visible;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.65))}
-.ov-card h1{margin:2px 0 0;font:700 clamp(1.95rem,4vw,2.7rem)/1.02 var(--disp);color:var(--ac);letter-spacing:0.08em;text-shadow:0 3px 16px rgba(0,0,0,0.75)}
-.ov-card.apoc-card h1{color:#ff6b72}
+.ov-card h1,.ov-card h2{margin:2px 0 0;font:700 clamp(1.95rem,4vw,2.7rem)/1.02 var(--disp);color:var(--ac);letter-spacing:0.08em;text-shadow:0 3px 16px rgba(0,0,0,0.75)}
+.ov-card.apoc-card h1,.ov-card.apoc-card h2{color:#ff6b72}
 .logo-sub{margin:2px 0 6px!important;font:600 11.5px/1.2 var(--mono);letter-spacing:0.22em;text-transform:uppercase;color:var(--mu)!important;opacity:0.9}
 .ov-card p{margin:6px 0;color:var(--mu);line-height:1.44;font-size:13.5px;text-wrap:balance}
 .mode-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;margin:8px 0 5px;background:rgba(255,244,224,0.045);border:1px solid var(--bd2);border-radius:10px}
@@ -220,7 +220,7 @@ body.dlg-open #log{bottom:calc(270px + var(--sb))}
 @media(max-height:700px){
   .ov-card{padding:14px 18px 12px}
   #farmia-logo{width:min(220px,100%)}
-  .ov-card h1{font-size:1.85rem}
+  .ov-card h1,.ov-card h2{font-size:1.85rem}
   .mode-btn{min-height:36px;padding:5px 8px}
   .ov-cta{gap:6px;margin-top:8px}
   .ov-cta button{min-height:34px;padding:6px 12px;font-size:13px}
@@ -378,7 +378,7 @@ body[data-mode="apoc"] #top-hud,body[data-mode="apoc"] #dock-inner{border-color:
 <!-- Pause Modal -->
 <div id="pause-ov" class="full-ov">
   <div class="ov-card">
-    <h1>Pausa</h1>
+    <h2>Pausa</h2>
     <p id="pause-sub">La vall descansa sota la neu i el fum de les llars.</p>
     <div class="ov-cta">
       <button type="button" class="pri" data-a="resume">Reprendre</button>
@@ -395,7 +395,7 @@ body[data-mode="apoc"] #top-hud,body[data-mode="apoc"] #dock-inner{border-color:
 <!-- End / Victory Modal -->
 <div id="end-ov" class="full-ov">
   <div class="ov-card">
-    <h1 id="end-title">Final</h1>
+    <h2 id="end-title">Final</h2>
     <p id="end-desc"></p>
     <div class="grid2" id="end-stats"></div>
     <div class="ov-cta">
@@ -406,9 +406,9 @@ body[data-mode="apoc"] #top-hud,body[data-mode="apoc"] #dock-inner{border-color:
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
